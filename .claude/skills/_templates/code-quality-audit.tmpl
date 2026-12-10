@@ -111,6 +111,7 @@ Check what the tool does before running it, because a coverage-aware one is not 
 Check for error handling issues:
 
 - **Swallowed errors**: empty catch blocks, catch-and-log-only without re-throw
+- **Errors turned into absence**: a catch that returns `undefined`/`null`/`None`/an empty list, so the caller sees "not found" when the real answer is "failed". Fine only where absence is the documented meaning (an optional cache read, a probe); otherwise flag it
 - **Over-catching**: catching base Exception/Error when specific types are appropriate
 - **Missing error handling**: async operations without try/catch, unchecked return values
 - **Inconsistent patterns**: mix of exceptions, error codes, Result types without clear convention

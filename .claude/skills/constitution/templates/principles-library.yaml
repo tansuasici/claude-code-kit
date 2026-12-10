@@ -147,6 +147,18 @@ js:
       fix_hint: "Pick one: convert thrown errors to `Result.err(...)` or remove the Result wrapper."
       tags: [error-handling, type-safety]
 
+    # Single-line form only; a multi-line catch needs rg --multiline or a lint
+    # rule. A bare `return;` is left out: in a void function it's not absence.
+    - id: no-error-as-absence
+      rule: "A catch must not turn a failure into a missing value (`return undefined` / `return null`)"
+      severity: major
+      detect:
+        type: rg
+        pattern: "catch ?(\\([^)]*\\))? ?\\{ *return (undefined|null);? *\\}"
+        paths: ["src/**/*.ts", "src/**/*.tsx"]
+      fix_hint: "Callers can't tell 'failed' from 'not there'. Rethrow or return a typed error/Result. Where absence really is the meaning (an optional cache read, a probe), list the file in `.quality-audit-ignore`."
+      tags: [error-handling]
+
 
 # ─── Python ───────────────────────────────────────────────────────────────
 

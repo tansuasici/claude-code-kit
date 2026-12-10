@@ -97,10 +97,11 @@ If the file already exists and Phase 1 found 0 uncovered categories, exit with "
 For each selected category, propose **2–3 candidate principles** from the library, lightly adapted to the detected stack. Walk the user through each one individually:
 
 1. Show the proposed `id`, `rule`, `severity`, `detect.pattern`, `fix_hint`, and the file paths the rule would scan.
-2. Ask: `accept | edit | skip`.
-3. If `edit`, walk through which fields to change (severity, pattern, paths, fix_hint). Keep editing until the user says `accept`.
-4. If `skip`, log the skip in the run summary and move on. Skipped principles are not written.
-5. After all proposals for a category are handled, ask: "Add a custom principle for this category?" If yes, walk through the 6 fields from scratch.
+2. **Prove the rule can fire.** Run its `detect` against the repo and show how many files `paths` matched, how many lines matched, and one sample matching line. If nothing in the repo matches, write a small counter-example that breaks the rule into a temp file and run the rule's own `detect` (same tool, same pattern or `command:`) against it instead. A rule that scans zero files, errors, or doesn't fire on its own counter-example is broken: fix `detect` before offering it. Without this step, a later report of zero matches can't tell a clean codebase from a pattern that never matches anything.
+3. Ask: `accept | edit | skip`.
+4. If `edit`, walk through which fields to change (severity, pattern, paths, fix_hint), then repeat step 2 against the edited `detect`. Keep editing until the user says `accept`.
+5. If `skip`, log the skip in the run summary and move on. Skipped principles are not written.
+6. After all proposals for a category are handled, ask: "Add a custom principle for this category?" If yes, walk through the 6 fields from scratch, and prove it fires (step 2) before accepting it.
 
 Never write to disk until all proposals across all categories have been confirmed (or skipped). The user must see the full set before it lands.
 
@@ -174,6 +175,7 @@ Added `## Quality Principles` pointer section (user approved).
 |---|---|---|
 | File already exists, 0 uncovered categories | Print message, exit 0 | Print message, exit 0 |
 | Per-principle accept/edit/skip | Ask for each | Auto-accept everything the library proposes for matched categories — no editing, no custom additions |
+| Rule fails the fire proof (Phase 3 step 2) | Show why, then `edit` or `skip` | Skip the principle and list it in the report with the reason — never write a rule that can't fire |
 | "Add a custom principle for this category?" | Ask | Always skip |
 | Brand-new file: 5 intake questions | Ask all 5 | Skip the questionnaire; use library defaults for the detected language |
 | `CLAUDE.md` pointer section | Ask before writing | Skip the pointer addition; never touch CLAUDE.md in headless |

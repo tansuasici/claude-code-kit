@@ -21,8 +21,8 @@
 #   command: shells out exactly as written; each output line is one match
 #
 # Start small (3–5 principles). Add more as patterns emerge in code review.
-# A principle with zero matches for 3+ runs is a candidate for removal —
-# either the rule was never violated or the codebase has converged.
+# A principle with zero matches for 3+ runs is a candidate for removal only
+# if it still fires on a one-line counter-example; otherwise detect is broken.
 
 version: 1
 
