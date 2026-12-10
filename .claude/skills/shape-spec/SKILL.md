@@ -35,8 +35,9 @@ Gather structured information through conversation:
 2. **Context** — Why is this needed now? What triggered it?
 3. **Approach** — What's the implementation strategy?
 4. **Files to touch** — Which files need changes?
-5. **Open questions** — What needs clarification?
-6. **Risks** — What could go wrong?
+5. **Structural intent** — Which dependencies, public API, schema, auth or build/CI change, and which must not ("none" is an answer)? `/ship` and the code-reviewer flag an undeclared change.
+6. **Open questions** — What needs clarification?
+7. **Risks** — What could go wrong?
 
 Write findings to `plan.md` in the spec folder.
 
@@ -87,6 +88,13 @@ tasks/specs/<date>-<feature-name>/
 
 ## Files to Touch
 - `path/to/file` — what changes
+
+## Structural Intent
+- Dependencies: <added / removed / none>
+- Public API / contracts: <what changes / none>
+- Schema / migrations: <what changes / none>
+- Auth / permissions: <what changes / none>
+- Build / CI: <what changes / none>
 
 ## Open Questions
 - ...

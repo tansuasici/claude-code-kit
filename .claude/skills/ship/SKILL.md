@@ -103,16 +103,18 @@ If the project uses semantic versioning:
 
 Create a clean pull request:
 
-1. **Push branch** to remote (with `-u` flag)
-2. **Generate PR title** — short, descriptive (&lt;70 chars)
-3. **Generate PR body**:
+1. **Check structural intent** — before anything leaves the machine, compare the diff with the plan's **Structural Intent** (`tasks/todo.md` or the spec's `plan.md`; template in `agent_docs/workflow.md`). If the diff makes a dependency, public API, schema, auth or build/CI change the plan didn't declare, or changes something it marked "none", stop and ask. If there's no plan or no Structural Intent block, say so; don't write one after the fact
+2. **Push branch** to remote (with `-u` flag)
+3. **Generate PR title** — short, descriptive (&lt;70 chars)
+4. **Generate PR body**:
    - Summary of changes (from CHANGELOG)
    - Test plan (what was verified) — cite the verification ledger via `/verification-status`: the auto-gate runs, the smoke-test result, and the silent-failure tally `(processed/failed/skipped)`
    - Coverage audit results
    - Breaking changes (if any)
+   - Structural changes (from step 1) — each dependency, public API, schema, auth and build/CI change with its old and new value, or "structural intent: not declared"
    - Screenshots (if UI changes, ask user to attach)
-4. **Create PR** via `gh pr create`
-5. **Report PR URL** to user
+5. **Create PR** via `gh pr create`
+6. **Report PR URL** to user
 
 ## Output Format
 
@@ -159,6 +161,7 @@ Headless detection: presence of `mode:headless` in arguments.
 | **Messy commit history** (suggest interactive rebase) | Suggest, await approval | Skip rebase entirely — ship the commits as-is. Note "commit history not cleaned" in the report. |
 | **CHANGELOG entry** (present draft for review) | Show and wait for approval | Write the generated entry without prompting. Use the heuristic categorization (feat/fix/refactor/etc.) from commit messages — if a commit can't be categorized, list under "Other". |
 | **Version bump** (PATCH/MINOR/MAJOR) | Auto-suggest PATCH/MINOR; always ask for MAJOR | Apply PATCH/MINOR silently. **If any commit message contains `BREAKING CHANGE:` or `!:`, fail the run** — major bumps must not be silent. |
+| **Undeclared structural change** (diff vs. the plan's Structural Intent) | Stop and ask | **Fail the run.** Print the undeclared changes and exit non-zero. No plan or no block → note "structural intent: not declared" in the PR body and continue. |
 | **Screenshots for PR body** (ask user to attach) | Ask | Skip. Add a "Screenshots: pending" note in the PR body. |
 | **PR creation** | Confirm before pushing | Push and create PR without prompt. Report the URL. |
 | **Force push** | Never without explicit consent | Never (this rule already applies in both modes) |

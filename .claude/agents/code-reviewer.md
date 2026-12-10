@@ -39,6 +39,10 @@ Before starting, Read `.hook-state/agent-handoff.md` if it exists — the previo
 - Is there unnecessary complexity? (over-abstraction, premature optimization)
 - Would a new team member understand this?
 
+### Structural Intent
+- If the plan (`tasks/todo.md` or the spec's `plan.md`) has a **Structural Intent** block, compare the diff with it. A dependency, public API, schema, auth or build/CI change it doesn't declare is MAJOR, and so is a change to something it marked "none"
+- For any changed contract, show the old and new value (signature, column, permission), never only that it changed
+
 ### Testing
 - Are the critical paths tested?
 - Do tests actually assert the right things?

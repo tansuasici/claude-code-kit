@@ -112,6 +112,7 @@ This pass produces **candidates**, not findings. Treat counts as leads for deepe
 2. Parse the YAML. Skip principles with `enabled: false`.
 3. Validate each principle has `id`, `rule`, `severity`, `detect`, `fix_hint`. Skip malformed entries with a warning line in the report.
 4. For each enabled principle, run its `detect` rule and collect raw matches. **These are candidates, not confirmed violations.**
+5. **Inconclusive is not clean.** If a principle's `detect` errors (missing tool, bad regex: exit code 2 or higher, 127, or anything on stderr; exit 1 from `grep`/`rg` is a normal no-match) or its `paths` match zero files, mark it `inconclusive` with the reason. Its zero matches are not evidence: it adds no penalty to the score but must not be reported as a clean principle. List it under `## Inconclusive` in the report so the rule gets fixed.
 
 ### Phase 2: Triage
 
@@ -154,6 +155,7 @@ _Last run: 2026-05-18T14:23:00Z — quality-audit v1_
 | Score | 87 / 100 |
 | Principles enabled | 6 |
 | Principles violated | 3 |
+| Principles inconclusive | 0 |
 | Critical findings | 1 |
 | Major findings | 4 |
 | Minor findings | 7 |
@@ -179,6 +181,10 @@ _Last run: 2026-05-18T14:23:00Z — quality-audit v1_
 ### Minor
 
 _None._
+
+## Inconclusive
+
+_None._ (Otherwise one row per principle: `id` and why it couldn't run — e.g. `paths` matched 0 files, `rg` not installed and the fallback failed.)
 
 ## Trend
 
@@ -221,5 +227,5 @@ A starter `golden-principles.yaml` ships at `.claude/skills/quality-audit/templa
 ## Notes
 
 - This skill is **complementary** to `/code-quality-audit`. The latter checks generic code smells (long functions, swallowed errors). `/quality-audit` enforces *your* project's rules.
-- If a principle becomes universally adopted (zero matches for 3+ runs), consider removing it — the YAML is a living document, not a graveyard.
+- If a principle shows zero matches for 3+ runs, first check that it still fires on a one-line counter-example (see `/constitution` Phase 3). If it does, the codebase has converged and the principle can go; the YAML is a living document, not a graveyard. If it doesn't, the pattern is broken: fix `detect` instead of removing the rule.
 - The detection layer is intentionally simple (grep/rg/command). For AST-level checks, write a custom `command:` that shells out to your project's existing linter (ESLint custom rule, Semgrep, etc.) — this skill is the orchestrator, not the analyzer.

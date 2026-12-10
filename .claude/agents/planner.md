@@ -68,6 +68,14 @@ If the plan fails any lens, iterate before presenting to the user.
 - `path/to/file` — [what changes and why]
 - `path/to/new-file` — [new, what it does]
 
+### Structural Intent
+What this changes in the system's shape, and what must stay as it is ("none" is an answer; `/ship` and the code-reviewer flag an undeclared change):
+- Dependencies: [added / removed / none]
+- Public API / contracts: [what changes / none]
+- Schema / migrations: [what changes / none]
+- Auth / permissions: [what changes / none]
+- Build / CI: [what changes / none]
+
 ### Dependencies
 - [Does this require new packages?]
 - [Does this depend on other tasks?]

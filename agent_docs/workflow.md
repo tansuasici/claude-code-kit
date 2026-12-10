@@ -138,6 +138,14 @@ Named before the code, each one failing on the current tree:
 - `path/to/file.ts` — [what changes]
 - `path/to/file.ts` — [what changes]
 
+### Structural Intent
+What this change alters in the system's shape, and what must stay as it is ("none" is an answer):
+- Dependencies: [added / removed / none]
+- Public API / contracts: [what changes / none]
+- Schema / migrations: [what changes / none]
+- Auth / permissions: [what changes / none]
+- Build / CI: [what changes / none]
+
 ### Open Questions
 - [Anything unclear that needs confirmation?]
 
@@ -153,6 +161,12 @@ the plan a machine can check. Write the list first, add to it as the work turns
 up cases you hadn't thought of, and treat the task as done when the list is
 green — not when the Approach steps are crossed off. See
 `agent_docs/testing.md → Test-First`.
+
+**Structural Intent** is the same idea for the system's shape. Writing "none"
+turns "this must not change" into something a review can check: at `/ship` and
+in the code-reviewer, a structural change the plan didn't declare is a finding.
+It doesn't replace Protected Changes approval; it says up front which of those
+changes the task expects.
 
 ---
 
