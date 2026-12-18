@@ -1,0 +1,15 @@
+{
+  "name": "s162-protect-files-allows-grep-negated-glob",
+  "hook": ".claude/hooks/protect-files.sh",
+  "payload": {
+    "tool_name": "Grep",
+    "tool_input": {
+      "pattern": "TODO",
+      "glob": "!*.pem"
+    }
+  },
+  "expect": {
+    "exit_code": 0
+  },
+  "notes": "A negated glob excludes the files, so nothing secret is read."
+}

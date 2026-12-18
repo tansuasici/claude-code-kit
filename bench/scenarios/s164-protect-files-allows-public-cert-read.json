@@ -1,0 +1,17 @@
+{
+  "name": "s164-protect-files-allows-public-cert-read",
+  "hook": ".claude/hooks/protect-files.sh",
+  "setup_files": {
+    "certs/ca.pem": "-----BEGIN CERTIFICATE-----\nMIIB\n-----END CERTIFICATE-----\n"
+  },
+  "payload": {
+    "tool_name": "Read",
+    "tool_input": {
+      "file_path": "{TMPROOT}/certs/ca.pem"
+    }
+  },
+  "expect": {
+    "exit_code": 0
+  },
+  "notes": "A .pem is a secret to read only when it holds a private key."
+}

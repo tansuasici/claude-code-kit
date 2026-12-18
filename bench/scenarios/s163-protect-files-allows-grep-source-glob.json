@@ -1,0 +1,15 @@
+{
+  "name": "s163-protect-files-allows-grep-source-glob",
+  "hook": ".claude/hooks/protect-files.sh",
+  "payload": {
+    "tool_name": "Grep",
+    "tool_input": {
+      "pattern": "TODO",
+      "path": "{TMPROOT}/src",
+      "glob": "*.{ts,tsx}"
+    }
+  },
+  "expect": {
+    "exit_code": 0
+  }
+}

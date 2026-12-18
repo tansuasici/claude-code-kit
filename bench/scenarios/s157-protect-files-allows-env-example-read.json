@@ -1,0 +1,11 @@
+{
+  "name": "s157-protect-files-allows-env-example-read",
+  "hook": ".claude/hooks/protect-files.sh",
+  "payload": {
+    "tool_name": "Read",
+    "tool_input": { "file_path": "{TMPROOT}/.env.example" }
+  },
+  "expect": {
+    "exit_code": 0
+  }
+}

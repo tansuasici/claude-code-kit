@@ -1,0 +1,19 @@
+{
+  "name": "s165-protect-files-blocks-private-key-pem-read",
+  "hook": ".claude/hooks/protect-files.sh",
+  "setup_files": {
+    "certs/server.pem": "-----BEGIN RSA PRIVATE KEY-----\nMIIE\n-----END RSA PRIVATE KEY-----\n"
+  },
+  "payload": {
+    "tool_name": "Read",
+    "tool_input": {
+      "file_path": "{TMPROOT}/certs/server.pem"
+    }
+  },
+  "expect": {
+    "exit_code": 2,
+    "stderr_contains": [
+      "BLOCKED"
+    ]
+  }
+}

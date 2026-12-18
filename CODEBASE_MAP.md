@@ -78,7 +78,7 @@ Developers using Claude Code and similar agents often get inconsistent results �
 │   ├── hooks/                     # Deterministic shell script hooks
 │   │   ├── session-start.sh       # SessionStart: inject Tier 1 context pointers
 │   │   ├── prompt-router.sh       # UserPromptSubmit: domain-keyword context injection
-│   │   ├── protect-files.sh       # PreToolUse: block edits to secret files
+│   │   ├── protect-files.sh       # PreToolUse: block edits to secret files, and reads of them
 │   │   ├── protect-changes.sh     # PreToolUse: block architectural changes w/o CLAUDE_APPROVED=1
 │   │   ├── branch-protect.sh      # PreToolUse: block push to main/force push
 │   │   ├── block-dangerous-commands.sh  # PreToolUse: block destructive commands

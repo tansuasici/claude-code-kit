@@ -1,0 +1,18 @@
+{
+  "name": "s156-protect-files-blocks-env-read",
+  "hook": ".claude/hooks/protect-files.sh",
+  "payload": {
+    "tool_name": "Read",
+    "tool_input": {
+      "file_path": "{TMPROOT}/.env"
+    }
+  },
+  "expect": {
+    "exit_code": 2,
+    "stderr_contains": [
+      "BLOCKED",
+      "Reading it"
+    ]
+  },
+  "notes": "Reading .env puts its secrets in the transcript; the hook used to watch only Edit/Write."
+}
