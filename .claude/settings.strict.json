@@ -51,7 +51,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": ".claude/hooks/session-start.sh"
+            "command": "\"${CLAUDE_PROJECT_DIR}\"/.claude/hooks/session-start.sh"
           }
         ]
       }
@@ -61,11 +61,11 @@
         "hooks": [
           {
             "type": "command",
-            "command": ".claude/hooks/prompt-router.sh"
+            "command": "\"${CLAUDE_PROJECT_DIR}\"/.claude/hooks/prompt-router.sh"
           },
           {
             "type": "command",
-            "command": ".claude/hooks/skill-extract-reminder.sh"
+            "command": "\"${CLAUDE_PROJECT_DIR}\"/.claude/hooks/skill-extract-reminder.sh"
           }
         ]
       }
@@ -76,15 +76,15 @@
         "hooks": [
           {
             "type": "command",
-            "command": ".claude/hooks/protect-files.sh"
+            "command": "\"${CLAUDE_PROJECT_DIR}\"/.claude/hooks/protect-files.sh"
           },
           {
             "type": "command",
-            "command": ".claude/hooks/protect-changes.sh"
+            "command": "\"${CLAUDE_PROJECT_DIR}\"/.claude/hooks/protect-changes.sh"
           },
           {
             "type": "command",
-            "command": ".claude/hooks/glob-guidance.sh"
+            "command": "\"${CLAUDE_PROJECT_DIR}\"/.claude/hooks/glob-guidance.sh"
           }
         ]
       },
@@ -93,19 +93,19 @@
         "hooks": [
           {
             "type": "command",
-            "command": ".claude/hooks/branch-protect.sh"
+            "command": "\"${CLAUDE_PROJECT_DIR}\"/.claude/hooks/branch-protect.sh"
           },
           {
             "type": "command",
-            "command": ".claude/hooks/block-dangerous-commands.sh"
+            "command": "\"${CLAUDE_PROJECT_DIR}\"/.claude/hooks/block-dangerous-commands.sh"
           },
           {
             "type": "command",
-            "command": ".claude/hooks/conventional-commit.sh"
+            "command": "\"${CLAUDE_PROJECT_DIR}\"/.claude/hooks/conventional-commit.sh"
           },
           {
             "type": "command",
-            "command": ".claude/hooks/commit-gate.sh"
+            "command": "\"${CLAUDE_PROJECT_DIR}\"/.claude/hooks/commit-gate.sh"
           }
         ]
       },
@@ -114,7 +114,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": ".claude/hooks/subagent-pre.sh"
+            "command": "\"${CLAUDE_PROJECT_DIR}\"/.claude/hooks/subagent-pre.sh"
           }
         ]
       },
@@ -123,7 +123,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": ".claude/hooks/mcp-gate.sh"
+            "command": "\"${CLAUDE_PROJECT_DIR}\"/.claude/hooks/mcp-gate.sh"
           }
         ]
       }
@@ -134,39 +134,39 @@
         "hooks": [
           {
             "type": "command",
-            "command": ".claude/hooks/secret-scan.sh"
+            "command": "\"${CLAUDE_PROJECT_DIR}\"/.claude/hooks/secret-scan.sh"
           },
           {
             "type": "command",
-            "command": ".claude/hooks/unicode-scan.sh"
+            "command": "\"${CLAUDE_PROJECT_DIR}\"/.claude/hooks/unicode-scan.sh"
           },
           {
             "type": "command",
-            "command": ".claude/hooks/loop-detect.sh"
+            "command": "\"${CLAUDE_PROJECT_DIR}\"/.claude/hooks/loop-detect.sh"
           },
           {
             "type": "command",
-            "command": ".claude/hooks/auto-lint.sh"
+            "command": "\"${CLAUDE_PROJECT_DIR}\"/.claude/hooks/auto-lint.sh"
           },
           {
             "type": "command",
-            "command": ".claude/hooks/auto-format.sh"
+            "command": "\"${CLAUDE_PROJECT_DIR}\"/.claude/hooks/auto-format.sh"
           },
           {
             "type": "command",
-            "command": ".claude/hooks/skill-compliance.sh"
+            "command": "\"${CLAUDE_PROJECT_DIR}\"/.claude/hooks/skill-compliance.sh"
           },
           {
             "type": "command",
-            "command": ".claude/hooks/quality-gate.sh"
+            "command": "\"${CLAUDE_PROJECT_DIR}\"/.claude/hooks/quality-gate.sh"
           },
           {
             "type": "command",
-            "command": ".claude/hooks/test-first.sh"
+            "command": "\"${CLAUDE_PROJECT_DIR}\"/.claude/hooks/test-first.sh"
           },
           {
             "type": "command",
-            "command": ".claude/hooks/test-run.sh"
+            "command": "\"${CLAUDE_PROJECT_DIR}\"/.claude/hooks/test-run.sh"
           }
         ]
       },
@@ -175,7 +175,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": ".claude/hooks/bash-budget.sh"
+            "command": "\"${CLAUDE_PROJECT_DIR}\"/.claude/hooks/bash-budget.sh"
           }
         ]
       },
@@ -184,7 +184,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": ".claude/hooks/read-budget.sh"
+            "command": "\"${CLAUDE_PROJECT_DIR}\"/.claude/hooks/read-budget.sh"
           }
         ]
       },
@@ -193,7 +193,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": ".claude/hooks/subagent-post.sh"
+            "command": "\"${CLAUDE_PROJECT_DIR}\"/.claude/hooks/subagent-post.sh"
           }
         ]
       }
@@ -203,7 +203,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": ".claude/hooks/tool-failure-observe.sh"
+            "command": "\"${CLAUDE_PROJECT_DIR}\"/.claude/hooks/tool-failure-observe.sh"
           }
         ]
       }
@@ -213,15 +213,15 @@
         "hooks": [
           {
             "type": "command",
-            "command": ".claude/hooks/stop-gate.sh"
+            "command": "\"${CLAUDE_PROJECT_DIR}\"/.claude/hooks/stop-gate.sh"
           },
           {
             "type": "command",
-            "command": ".claude/hooks/test-first-gate.sh"
+            "command": "\"${CLAUDE_PROJECT_DIR}\"/.claude/hooks/test-first-gate.sh"
           },
           {
             "type": "command",
-            "command": ".claude/hooks/task-complete-notify.sh"
+            "command": "\"${CLAUDE_PROJECT_DIR}\"/.claude/hooks/task-complete-notify.sh"
           }
         ]
       }
@@ -231,7 +231,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": ".claude/hooks/stop-failure-observe.sh"
+            "command": "\"${CLAUDE_PROJECT_DIR}\"/.claude/hooks/stop-failure-observe.sh"
           }
         ]
       }
@@ -241,15 +241,15 @@
         "hooks": [
           {
             "type": "command",
-            "command": ".claude/hooks/session-end.sh"
+            "command": "\"${CLAUDE_PROJECT_DIR}\"/.claude/hooks/session-end.sh"
           },
           {
             "type": "command",
-            "command": ".claude/hooks/journal-fold.sh"
+            "command": "\"${CLAUDE_PROJECT_DIR}\"/.claude/hooks/journal-fold.sh"
           },
           {
             "type": "command",
-            "command": ".claude/hooks/next-red-test.sh"
+            "command": "\"${CLAUDE_PROJECT_DIR}\"/.claude/hooks/next-red-test.sh"
           }
         ]
       }
@@ -259,7 +259,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": ".claude/hooks/notify-waiting.sh"
+            "command": "\"${CLAUDE_PROJECT_DIR}\"/.claude/hooks/notify-waiting.sh"
           }
         ]
       }

@@ -38,7 +38,7 @@ To enable, add to `.claude/settings.json` under the `hooks` key:
     "hooks": [
       {
         "type": "command",
-        "command": ".claude/hooks/skill-extract-reminder.sh"
+        "command": "\"${CLAUDE_PROJECT_DIR}\"/.claude/hooks/skill-extract-reminder.sh"
       }
     ]
   }

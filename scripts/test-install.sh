@@ -284,6 +284,15 @@ if command -v python3 >/dev/null 2>&1; then
   ( cd "$TMP" && bash ./scripts/doctor.sh >"$TMP/.doctor7.log" 2>&1 ) || true
   grep -qF "The quality gate is bypassed in .claude/settings" "$TMP/.doctor7.log" \
     && pass "doctor warns when settings.json bypasses the gate" || fail "doctor did not warn about the settings.json bypass"
+  cp "$TMP/.settings.bak" "$TMP/.claude/settings.json"
+  # A fresh install roots every hook at the project dir; one relative command
+  # (the pre-fix form, which --upgrade leaves alone) is reported.
+  grep -qF 'Hook commands are rooted at ${CLAUDE_PROJECT_DIR}' "$TMP/.doctor.log" \
+    && pass "doctor confirms hook commands are rooted" || fail "doctor did not confirm rooted hook commands"
+  settings_edit 'g = h["Stop"][0]["hooks"][0]; g["command"] = g["command"].replace("\"${CLAUDE_PROJECT_DIR}\"/", "")'
+  ( cd "$TMP" && bash ./scripts/doctor.sh >"$TMP/.doctor8.log" 2>&1 ) || true
+  grep -qF "1 hook command(s) use a relative .claude/hooks/ path" "$TMP/.doctor8.log" \
+    && pass "doctor warns about a relative hook command" || fail "doctor did not warn about a relative hook command"
   cp "$TMP/.settings.bak" "$TMP/.claude/settings.json"; rm -f "$TMP/.settings.bak"
 fi
 

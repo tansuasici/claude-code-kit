@@ -155,8 +155,8 @@ Hooks are configured in `.claude/settings.json`:
       {
         "matcher": "Edit|Write|NotebookEdit",
         "hooks": [
-          { "type": "command", "command": ".claude/hooks/protect-files.sh" },
-          { "type": "command", "command": ".claude/hooks/protect-changes.sh" }
+          { "type": "command", "command": "\"${CLAUDE_PROJECT_DIR}\"/.claude/hooks/protect-files.sh" },
+          { "type": "command", "command": "\"${CLAUDE_PROJECT_DIR}\"/.claude/hooks/protect-changes.sh" }
         ]
       }
     ]
@@ -169,6 +169,7 @@ Hooks are configured in `.claude/settings.json`:
 - **exit 2**: block the action (PreToolUse only) or block completion (Stop only)
 - **stdout**: for SessionStart and UserPromptSubmit, valid JSON of the form `{"additionalContext": "..."}` injects context into the model.
 - **stderr**: shown to Claude as feedback regardless of exit code.
+- **command path**: root it at `"${CLAUDE_PROJECT_DIR}"/`. Hooks run in the session's current directory, so a relative `.claude/hooks/x.sh` is not found once Claude `cd`s into a subfolder; that exits 127, which Claude Code treats as a non-blocking error, and the guard stops working without a word. `scripts/gen-plugin-hooks.sh` refuses a command without the prefix, so CI catches one that slips in.
 
 The hook receives tool input as JSON via stdin.
 
@@ -231,8 +232,8 @@ To enable auto-lint and auto-format, add to the `PostToolUse` section in `.claud
 {
   "matcher": "Edit|Write",
   "hooks": [
-    { "type": "command", "command": ".claude/hooks/auto-lint.sh" },
-    { "type": "command", "command": ".claude/hooks/auto-format.sh" }
+    { "type": "command", "command": "\"${CLAUDE_PROJECT_DIR}\"/.claude/hooks/auto-lint.sh" },
+    { "type": "command", "command": "\"${CLAUDE_PROJECT_DIR}\"/.claude/hooks/auto-format.sh" }
   ]
 }
 ```
@@ -243,7 +244,7 @@ Enabled by default in the **strict** profile. To turn it on elsewhere, add a `No
 
 ```json
 "Notification": [
-  { "hooks": [ { "type": "command", "command": ".claude/hooks/notify-waiting.sh" } ] }
+  { "hooks": [ { "type": "command", "command": "\"${CLAUDE_PROJECT_DIR}\"/.claude/hooks/notify-waiting.sh" } ] }
 ]
 ```
 

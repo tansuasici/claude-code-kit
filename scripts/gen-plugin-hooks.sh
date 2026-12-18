@@ -53,10 +53,16 @@ with open(sys.argv[1]) as fh:
 for matchers in hooks.values():
     for matcher in matchers:
         for hook in matcher.get("hooks", []):
+            # settings.json roots every command at the project dir: a relative
+            # path resolves against the session's cwd, so after a `cd` into a
+            # subfolder the script is missing (exit 127, a non-blocking error)
+            # and the hook silently stops guarding. Refusing anything else here
+            # is what keeps a relative command from coming back.
             command = hook["command"]
-            if not command.startswith(".claude/hooks/"):
-                sys.exit(f"gen-plugin-hooks.sh: unexpected hook command {command!r}")
-            hook["command"] = '"${CLAUDE_PLUGIN_ROOT}"/' + command
+            prefix = '"${CLAUDE_PROJECT_DIR}"/'
+            if not command.startswith(prefix + ".claude/hooks/"):
+                sys.exit(f"gen-plugin-hooks.sh: hook command not rooted at {prefix}: {command!r}")
+            hook["command"] = '"${CLAUDE_PLUGIN_ROOT}"/' + command[len(prefix):]
 
 print(json.dumps({"description": DESCRIPTION, "hooks": hooks}, indent=2))
 PY

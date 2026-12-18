@@ -379,6 +379,44 @@ if [ -f ".claude/settings.json" ]; then
       warn "SKIP_TEST_FIRST is set in this shell — sessions started from it skip the test-first check"
     fi
   fi
+
+  # Hook commands must be rooted at the project dir. Hooks run in the session's
+  # current directory, so a relative .claude/hooks/x.sh is not found after a
+  # `cd` into a subfolder: exit 127, a non-blocking error, and the guard is off.
+  # --upgrade never edits settings.json, so installs from before the fix keep
+  # relative commands until this tells them.
+  if command -v python3 >/dev/null 2>&1; then
+    RELATIVE_HOOKS=$(python3 - <<'PY' 2>/dev/null
+import json, re
+# Relative script paths, with or without a shell in front or quotes around:
+# .claude/hooks/x.sh, ./.claude/..., bash .claude/..., /bin/sh "./.claude/...".
+REL = re.compile(r"^\s*(?:(?:/\S*/)?(?:ba)?sh\s+)?[\x22\x27]?(?:\./)?\.claude/hooks/")
+# (quotes as \x22/\x27: bash 3.2 scans a heredoc inside $( ) for quotes)
+n = 0
+for p in (".claude/settings.json", ".claude/settings.local.json"):
+    try:
+        d = json.load(open(p))
+    except OSError:
+        continue  # settings.local.json is optional
+    try:
+        for groups in (d.get("hooks") or {}).values():
+            for g in groups or []:
+                for h in g.get("hooks") or []:
+                    if REL.match(str(h.get("command", ""))):
+                        n += 1
+    except Exception:
+        raise SystemExit(0)  # invalid or oddly shaped: print nothing, report "not checked"
+print(n)
+PY
+) || true
+    if [ -z "$RELATIVE_HOOKS" ]; then
+      info "Hook command paths not checked (settings.json could not be read)"
+    elif [ "$RELATIVE_HOOKS" != "0" ]; then
+      warn "$RELATIVE_HOOKS hook command(s) use a relative .claude/hooks/ path — they stop running after a cd into a subfolder. Prefix each with \"\${CLAUDE_PROJECT_DIR}\"/ (see the kit's .claude/settings.json)"
+    else
+      pass "Hook commands are rooted at \${CLAUDE_PROJECT_DIR}"
+    fi
+  fi
 else
   fail ".claude/settings.json missing"
 fi
