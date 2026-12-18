@@ -1,0 +1,18 @@
+{
+  "name": "s159-protect-files-blocks-grep-env-glob",
+  "hook": ".claude/hooks/protect-files.sh",
+  "payload": {
+    "tool_name": "Grep",
+    "tool_input": {
+      "pattern": "API_KEY",
+      "glob": ".env*"
+    }
+  },
+  "expect": {
+    "exit_code": 2,
+    "stderr_contains": [
+      "BLOCKED"
+    ]
+  },
+  "notes": "A Grep over the project can reach .env through its glob filter even with no path."
+}

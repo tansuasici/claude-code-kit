@@ -1,0 +1,18 @@
+{
+  "name": "s170-protect-files-blocks-grep-nested-brace-glob",
+  "hook": ".claude/hooks/protect-files.sh",
+  "payload": {
+    "tool_name": "Grep",
+    "tool_input": {
+      "pattern": "x",
+      "glob": "{src,lib}/{.env,x}"
+    }
+  },
+  "expect": {
+    "exit_code": 2,
+    "stderr_contains": [
+      "BLOCKED"
+    ]
+  },
+  "notes": "Brace groups are expanded innermost first, so a secret in a later or nested group is still judged."
+}

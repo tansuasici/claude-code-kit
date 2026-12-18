@@ -1,0 +1,12 @@
+{
+  "name": "s158-protect-files-allows-lockfile-read",
+  "hook": ".claude/hooks/protect-files.sh",
+  "payload": {
+    "tool_name": "Read",
+    "tool_input": { "file_path": "{TMPROOT}/package-lock.json" }
+  },
+  "expect": {
+    "exit_code": 0
+  },
+  "notes": "Lock files are write-protected only — reading them holds no secret."
+}

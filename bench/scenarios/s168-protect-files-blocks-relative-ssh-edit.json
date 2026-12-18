@@ -1,0 +1,17 @@
+{
+  "name": "s168-protect-files-blocks-relative-ssh-edit",
+  "hook": ".claude/hooks/protect-files.sh",
+  "payload": {
+    "tool_name": "Edit",
+    "tool_input": {
+      "file_path": ".ssh/config"
+    }
+  },
+  "expect": {
+    "exit_code": 2,
+    "stderr_contains": [
+      "BLOCKED"
+    ]
+  },
+  "notes": "A relative path into .ssh used to pass: the directory check needed a slash in front."
+}

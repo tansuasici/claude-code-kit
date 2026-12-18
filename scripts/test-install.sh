@@ -302,6 +302,15 @@ if command -v python3 >/dev/null 2>&1; then
     && grep -qF -- "- /usr/bin/env bash .claude/hooks/rel.sh" "$TMP/.doctor10.log" \
     && pass "doctor flags only the wrapped relative command, not absolute/~/\$HOME paths" || fail "doctor misjudged absolute or wrapped hook paths"
   cp "$TMP/.settings.bak" "$TMP/.claude/settings.json"
+  # protect-files.sh guards reads only when it also runs on Read and Grep; an
+  # install from before keeps the Edit/Write-only matcher.
+  grep -qF "protect-files.sh guards reads too" "$TMP/.doctor.log" \
+    && pass "doctor confirms protect-files runs on Read and Grep" || fail "doctor did not confirm protect-files on Read and Grep"
+  settings_edit 'h["PreToolUse"] = [e for e in h["PreToolUse"] if e.get("matcher") != "Read|Grep"]'
+  ( cd "$TMP" && bash ./scripts/doctor.sh >"$TMP/.doctor11.log" 2>&1 ) || true
+  grep -qF "protect-files.sh doesn't run on Read or Grep" "$TMP/.doctor11.log" \
+    && pass "doctor warns when protect-files skips Read and Grep" || fail "doctor did not warn that protect-files skips Read and Grep"
+  cp "$TMP/.settings.bak" "$TMP/.claude/settings.json"
   # An oddly shaped settings.local.json is named, not mistaken for "rooted",
   # and doesn't stop the rest of doctor.
   printf '{"hooks": "x"}' > "$TMP/.claude/settings.local.json"
@@ -409,6 +418,8 @@ for groups in d["hooks"].values():
         g["hooks"] = [h for h in g["hooks"] if "secret-scan.sh" not in h.get("command", "")]
 d["hooks"].setdefault("PostToolUse", []).append(
     {"matcher": "Edit", "hooks": [{"type": "command", "command": ".claude/hooks/ghost.sh"}]})
+# The registration from before reads were guarded: Edit/Write only.
+d["hooks"]["PreToolUse"] = [g for g in d["hooks"]["PreToolUse"] if g.get("matcher") != "Read|Grep"]
 json.dump(d, open(f, "w"), indent=2)
 PY
 BASELINE_BEFORE=$(hash_of "$TMP/.kit-baseline")
@@ -445,6 +456,8 @@ done
 REL_BLOCK=$(printf '%s\n' "$UPGRADE4" | sed -n '/Hook commands with a relative path/,/^$/p' | grep -E '^ +- ' || true)
 [ "$(printf '%s\n' "$REL_BLOCK" | sed 's/^ *//')" = "- .claude/hooks/ghost.sh" ] \
   && pass "--upgrade lists exactly the relative hook command" || fail "--upgrade did not list only the relative ghost.sh command: $REL_BLOCK"
+[[ "$UPGRADE4" == *"protect-files.sh doesn't run on Read, Grep"* ]] \
+  && pass "--upgrade reports protect-files not running on Read and Grep" || fail "--upgrade did not report protect-files skipping Read and Grep"
 [ "$(hash_of "$TMP/.claude/settings.json")" = "$SETTINGS_BEFORE" ] \
   && pass "--upgrade left .claude/settings.json untouched" || fail "--upgrade modified .claude/settings.json"
 

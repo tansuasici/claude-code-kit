@@ -1,0 +1,20 @@
+{
+  "name": "s169-protect-files-blocks-raw-key-read",
+  "hook": ".claude/hooks/protect-files.sh",
+  "setup_files": {
+    "config/master.key": "9f2c4e1a7b3d5f60\n"
+  },
+  "payload": {
+    "tool_name": "Read",
+    "tool_input": {
+      "file_path": "{TMPROOT}/config/master.key"
+    }
+  },
+  "expect": {
+    "exit_code": 2,
+    "stderr_contains": [
+      "BLOCKED"
+    ]
+  },
+  "notes": "A .key with no PEM armor (Rails master.key) is a secret: only a certificate or public key reads as public."
+}

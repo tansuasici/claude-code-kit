@@ -1,0 +1,20 @@
+{
+  "name": "s167-protect-files-blocks-ssh-private-key-read",
+  "hook": ".claude/hooks/protect-files.sh",
+  "setup_files": {
+    ".ssh/id_work": "-----BEGIN OPENSSH PRIVATE KEY-----\nb3Bl\n-----END OPENSSH PRIVATE KEY-----\n"
+  },
+  "payload": {
+    "tool_name": "Read",
+    "tool_input": {
+      "file_path": "{TMPROOT}/.ssh/id_work"
+    }
+  },
+  "expect": {
+    "exit_code": 2,
+    "stderr_contains": [
+      "BLOCKED"
+    ]
+  },
+  "notes": "A private key under ~/.ssh with a name outside the id_* list is caught by content."
+}

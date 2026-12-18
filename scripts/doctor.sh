@@ -82,6 +82,13 @@ if os.path.isfile(".claude/hooks/commit-gate.sh"):
     out.append("cg=ok" if wired("PreToolUse", "commit-gate.sh", "Bash") else "cg=missing")
 if os.path.isfile(".claude/hooks/next-red-test.sh"):
     out.append("nrt=ok" if wired("SessionEnd", "next-red-test.sh") else "nrt=missing")
+# protect-files.sh guards reads of secret files only when it also runs on Read
+# and Grep. An install from before that keeps the Edit/Write-only registration
+# (--upgrade never edits settings.json). Only judged when it is registered
+# under PreToolUse somewhere; a missing registration is the orphan check.
+if os.path.isfile(".claude/hooks/protect-files.sh") and wired("PreToolUse", "protect-files.sh"):
+    gaps = [t for t in ("Read", "Grep") if not wired("PreToolUse", "protect-files.sh", t)]
+    out.append("pf=ok" if not gaps else "pf=noread:" + ",".join(gaps))
 for cfg in cfgs:
     env = cfg.get("env")
     if not isinstance(env, dict):
@@ -306,7 +313,7 @@ if [ -f ".claude/settings.json" ]; then
   if [ -f ".claude/hooks/quality-gate.sh" ] || [ -f ".claude/hooks/stop-gate.sh" ] \
      || [ -f ".claude/hooks/test-first.sh" ] || [ -f ".claude/hooks/test-first-gate.sh" ] \
      || [ -f ".claude/hooks/test-run.sh" ] || [ -f ".claude/hooks/commit-gate.sh" ] \
-     || [ -f ".claude/hooks/next-red-test.sh" ]; then
+     || [ -f ".claude/hooks/next-red-test.sh" ] || [ -f ".claude/hooks/protect-files.sh" ]; then
     if command -v python3 >/dev/null 2>&1; then
       WIRING=$(_doctor_gate_wiring 2>/dev/null)
       if [[ "$WIRING" == *"qg=ok"* ]]; then
@@ -365,6 +372,11 @@ if [ -f ".claude/settings.json" ]; then
       # registration costs the next session its starting point, nothing more.
       if [[ "$WIRING" == *"nrt=missing"* ]]; then
         warn "next-red-test.sh is not registered under SessionEnd — the handoff never names the test to come back to"
+      fi
+      if [[ "$WIRING" == *"pf=ok"* ]]; then
+        pass "protect-files.sh guards reads too (PreToolUse on Read and Grep)"
+      elif [[ "$WIRING" =~ pf=noread:([A-Za-z,]+) ]]; then
+        warn "protect-files.sh doesn't run on ${BASH_REMATCH[1]/,/ or } — Claude can read .env files and private keys. Add a PreToolUse group with matcher \"Read|Grep\" that runs it (see the kit's .claude/settings.json)"
       fi
       if [[ "$WIRING" == *"tfskip="* ]]; then
         warn "The test-first check is bypassed in .claude/settings*.json (env SKIP_TEST_FIRST) — every session skips it"

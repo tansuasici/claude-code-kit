@@ -177,6 +177,21 @@ Each scenario runs in a **fresh temp directory** — no shared state between sce
 | s153 | `branch-protect-blocks-main-after-quoted-separator` | `git push -o 'ci.skip;x' origin main` → exit 2 (a quoted `;` doesn't cut the push) |
 | s154 | `branch-protect-blocks-main-after-redirect` | `git push 2>&1 origin main` → exit 2 (the `&` of `2>&1` doesn't cut the push) |
 | s155 | `branch-protect-allows-pr-base-after-redirected-push` | `git push origin feat/x 2>&1 && gh pr create --base main` → exit 0 |
+| s156 | `protect-files-blocks-env-read` | Read of `.env` → exit 2 (reads of secret files are blocked, not just edits) |
+| s157 | `protect-files-allows-env-example-read` | Read of `.env.example` → exit 0 |
+| s158 | `protect-files-allows-lockfile-read` | Read of `package-lock.json` → exit 0 (lock files are write-protected only) |
+| s159 | `protect-files-blocks-grep-env-glob` | Grep with glob `.env*` → exit 2 (a glob filter can reach `.env` without a path) |
+| s160 | `protect-files-blocks-grep-ssh-dir` | Grep over `.ssh/` → exit 2 |
+| s161 | `protect-files-blocks-grep-brace-glob` | Grep with glob `*.{pem,key}` → exit 2 (each `{a,b}` alternative is judged) |
+| s162 | `protect-files-allows-grep-negated-glob` | Grep with glob `!*.pem` → exit 0 (a negated glob excludes those files) |
+| s163 | `protect-files-allows-grep-source-glob` | Grep over `src/` with glob `*.{ts,tsx}` → exit 0 |
+| s164 | `protect-files-allows-public-cert-read` | Read of a `.pem` holding only a certificate → exit 0 |
+| s165 | `protect-files-blocks-private-key-pem-read` | Read of a `.pem` holding a private key → exit 2 |
+| s166 | `protect-files-allows-ssh-pub-read` | Read of `.ssh/id_ed25519.pub` → exit 0 |
+| s167 | `protect-files-blocks-ssh-private-key-read` | Read of a private key under `.ssh/` with a non-`id_*` name → exit 2 |
+| s168 | `protect-files-blocks-relative-ssh-edit` | Edit of relative `.ssh/config` → exit 2 *(regression: the directory check needed a leading slash)* |
+| s169 | `protect-files-blocks-raw-key-read` | Read of a `.key` with no PEM armor (Rails `master.key`) → exit 2 |
+| s170 | `protect-files-blocks-grep-nested-brace-glob` | Grep with glob `{src,lib}/{.env,x}` → exit 2 (every brace group is expanded) |
 
 ## Add a scenario
 

@@ -1,0 +1,21 @@
+{
+  "name": "s160-protect-files-blocks-grep-ssh-dir",
+  "hook": ".claude/hooks/protect-files.sh",
+  "setup_files": {
+    ".ssh/known_hosts": "github.com ssh-ed25519 AAAA\n"
+  },
+  "payload": {
+    "tool_name": "Grep",
+    "tool_input": {
+      "pattern": "PRIVATE KEY",
+      "path": "{TMPROOT}/.ssh"
+    }
+  },
+  "expect": {
+    "exit_code": 2,
+    "stderr_contains": [
+      "BLOCKED"
+    ]
+  },
+  "notes": "A Grep over the whole of ~/.ssh is blocked whatever the files hold \u2014 it reaches the private keys too."
+}

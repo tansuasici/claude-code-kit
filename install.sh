@@ -113,6 +113,8 @@ error() { echo -e "${RED}[error]${NC} $*"; exit 1; }
 #   relative<TAB><command>  a hook command under .claude/hooks/ not rooted at
 #                            ${CLAUDE_PROJECT_DIR}: after a cd into a subfolder it
 #                            is not found and the hook silently doesn't run
+#   noread<TAB><tools>       protect-files.sh is registered but not on these
+#                            read tools (Read, Grep): secret files stay readable
 #   optin<TAB><count>        strict-profile hooks available but not registered
 kit_attention_report() {
   command -v python3 >/dev/null 2>&1 || return 0
@@ -175,6 +177,39 @@ if local is not None:
     for h in sorted(local):
         if not os.path.exists(os.path.join(dest, h)) and not os.path.exists(os.path.join(kit, h)):
             print(f"dangling\t{h}")
+    # protect-files.sh guards reads only when registered on Read and Grep; an
+    # install from before keeps its Edit/Write-only matcher. Same rule as
+    # scripts/doctor.sh: settings.json and settings.local.json both count, a
+    # matcher is a regex over the tool name, and a group whose matcher doesn't
+    # compile is skipped on its own.
+    def pf_matchers():
+        found = []
+        for name in ("settings.json", "settings.local.json"):
+            try:
+                with open(os.path.join(dest, ".claude", name)) as fh:
+                    cfg = json.load(fh)
+                groups = (cfg.get("hooks") or {}).get("PreToolUse") or []
+            except Exception:
+                continue
+            for g in groups:
+                try:
+                    if any("protect-files.sh" in str(h.get("command", "")) for h in g.get("hooks") or []):
+                        found.append(g.get("matcher") or "")
+                except Exception:
+                    continue
+        return found
+    def covers(m, tool):
+        if m in ("", "*"):
+            return True
+        try:
+            return re.fullmatch(m, tool) is not None
+        except re.error:
+            return False
+    pf = pf_matchers()
+    if pf:
+        gaps = [t for t in ("Read", "Grep") if not any(covers(m, t) for m in pf)]
+        if gaps:
+            print("noread\t" + ", ".join(gaps))
     optin = (strict - standard) - local
     if optin:
         print(f"optin\t{len(optin)}")
@@ -205,7 +240,7 @@ PY
 # may be the project's own, so they are shown but not counted).
 ATTENTION_COUNT=0
 print_attention() {
-  local report kind value stale="" listed="" unreg="" dangling="" relative="" optin=""
+  local report kind value stale="" listed="" unreg="" dangling="" relative="" noread="" optin=""
   ATTENTION_COUNT=0
   report=$(kit_attention_report "$1" "$2")
   [ -n "$report" ] || return 0
@@ -216,6 +251,7 @@ print_attention() {
       unregistered) unreg="${unreg}       - ${value}"$'\n';       ATTENTION_COUNT=$((ATTENTION_COUNT + 1)) ;;
       dangling)     dangling="${dangling}       - ${value}"$'\n'; ATTENTION_COUNT=$((ATTENTION_COUNT + 1)) ;;
       relative)     relative="${relative}       - ${value}"$'\n'; ATTENTION_COUNT=$((ATTENTION_COUNT + 1)) ;;
+      noread)       noread="$value";                          ATTENTION_COUNT=$((ATTENTION_COUNT + 1)) ;;
       optin)        optin="$value" ;;
     esac
   done <<<"$report"
@@ -243,6 +279,10 @@ print_attention() {
     echo ""
     warn "Hook commands with a relative path — after Claude cds into a subfolder they are not found and the hook silently doesn't run. Prefix each with \"\${CLAUDE_PROJECT_DIR}\"/ (see the kit's .claude/settings.json):"
     printf '%s' "$relative"
+  fi
+  if [ -n "$noread" ]; then
+    echo ""
+    warn "protect-files.sh doesn't run on $noread — Claude can read .env files and private keys. Add a PreToolUse group with matcher \"Read|Grep\" that runs it (see the kit's .claude/settings.json)."
   fi
   if [ -n "$optin" ]; then
     echo ""
@@ -1674,7 +1714,7 @@ if [ "$UPGRADE" = true ]; then
     echo "  - Resolve the conflicts above (merge each <file>.kit-new, then delete it)"
   fi
   if [ "$ATTENTION_COUNT" -gt 0 ]; then
-    echo "  - Handle the stale files / hook registrations / relative hook commands listed above (--upgrade never edits .claude/settings.json)"
+    echo "  - Handle the stale files / hook registrations / relative hook commands / protect-files read gap listed above (--upgrade never edits .claude/settings.json)"
   fi
   echo "  - Start a Claude Code session"
 elif [ "$PROFILE" = "minimal" ]; then
