@@ -179,6 +179,9 @@ if local is not None:
     if optin:
         print(f"optin\t{len(optin)}")
 
+# Relative = .claude/hooks/ at the start of a word (optionally ./ or quoted);
+# an absolute, ~ or $VAR path has /, ~ or } in front and is not relative.
+REL = re.compile(r"(?:^|[\s\x22\x27;&|])(?:\./)?\.claude/hooks/")
 # Relative hook commands. --upgrade never edits settings.json, so an install
 # from before the kit rooted its commands keeps the relative form; same rule
 # as scripts/doctor.sh.
@@ -190,7 +193,7 @@ for name in ("settings.json", "settings.local.json"):
             for g in groups or []:
                 for h in g.get("hooks") or []:
                     c = str(h.get("command", ""))
-                    if ".claude/hooks/" in c and "CLAUDE_PROJECT_DIR" not in c and "CLAUDE_PLUGIN_ROOT" not in c:
+                    if REL.search(c) and "CLAUDE_PROJECT_DIR" not in c and "CLAUDE_PLUGIN_ROOT" not in c:
                         print(f"relative\t{c}")
     except Exception:
         continue
@@ -1671,7 +1674,7 @@ if [ "$UPGRADE" = true ]; then
     echo "  - Resolve the conflicts above (merge each <file>.kit-new, then delete it)"
   fi
   if [ "$ATTENTION_COUNT" -gt 0 ]; then
-    echo "  - Handle the stale files / hook registrations listed above (--upgrade never edits .claude/settings.json)"
+    echo "  - Handle the stale files / hook registrations / relative hook commands listed above (--upgrade never edits .claude/settings.json)"
   fi
   echo "  - Start a Claude Code session"
 elif [ "$PROFILE" = "minimal" ]; then

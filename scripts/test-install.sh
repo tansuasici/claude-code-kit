@@ -295,6 +295,13 @@ if command -v python3 >/dev/null 2>&1; then
     && grep -qF -- "- .claude/hooks/stop-gate.sh" "$TMP/.doctor8.log" \
     && pass "doctor names the relative hook command" || fail "doctor did not name the relative hook command"
   cp "$TMP/.settings.bak" "$TMP/.claude/settings.json"
+  # Absolute, ~ and $VAR paths don't depend on the cwd; wrapped relative ones do.
+  settings_edit 'h["Stop"][0]["hooks"] += [{"type": "command", "command": c} for c in ("$HOME/.claude/hooks/a.sh", "~/.claude/hooks/b.sh", "/abs/.claude/hooks/c.sh", "/usr/bin/env bash .claude/hooks/rel.sh")]'
+  ( cd "$TMP" && bash ./scripts/doctor.sh >"$TMP/.doctor10.log" 2>&1 ) || true
+  grep -qF "1 hook command(s) use a relative .claude/hooks/ path" "$TMP/.doctor10.log" \
+    && grep -qF -- "- /usr/bin/env bash .claude/hooks/rel.sh" "$TMP/.doctor10.log" \
+    && pass "doctor flags only the wrapped relative command, not absolute/~/\$HOME paths" || fail "doctor misjudged absolute or wrapped hook paths"
+  cp "$TMP/.settings.bak" "$TMP/.claude/settings.json"
   # An oddly shaped settings.local.json is named, not mistaken for "rooted",
   # and doesn't stop the rest of doctor.
   printf '{"hooks": "x"}' > "$TMP/.claude/settings.local.json"

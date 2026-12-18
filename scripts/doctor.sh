@@ -391,7 +391,10 @@ if [ -f ".claude/settings.json" ]; then
     # something under .claude/hooks/ without either root variable is relative,
     # whatever shell or wrapper sits in front of it.
     HOOK_PATHS=$(python3 - <<'PY' 2>/dev/null
-import json
+import json, re
+# Relative = .claude/hooks/ at the start of a word (optionally ./ or quoted);
+# an absolute, ~ or $VAR path has /, ~ or } in front and is not relative.
+REL = re.compile(r"(?:^|[\s\x22\x27;&|])(?:\./)?\.claude/hooks/")
 total = 0
 for p in (".claude/settings.json", ".claude/settings.local.json"):
     try:
@@ -407,7 +410,7 @@ for p in (".claude/settings.json", ".claude/settings.local.json"):
                 for h in g.get("hooks") or []:
                     c = str(h.get("command", ""))
                     total += 1
-                    if ".claude/hooks/" in c and "CLAUDE_PROJECT_DIR" not in c and "CLAUDE_PLUGIN_ROOT" not in c:
+                    if REL.search(c) and "CLAUDE_PROJECT_DIR" not in c and "CLAUDE_PLUGIN_ROOT" not in c:
                         print("rel\t" + c)
     except Exception:
         print("bad\t" + p)
