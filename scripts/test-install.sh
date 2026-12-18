@@ -284,7 +284,32 @@ if command -v python3 >/dev/null 2>&1; then
   ( cd "$TMP" && bash ./scripts/doctor.sh >"$TMP/.doctor7.log" 2>&1 ) || true
   grep -qF "The quality gate is bypassed in .claude/settings" "$TMP/.doctor7.log" \
     && pass "doctor warns when settings.json bypasses the gate" || fail "doctor did not warn about the settings.json bypass"
-  cp "$TMP/.settings.bak" "$TMP/.claude/settings.json"; rm -f "$TMP/.settings.bak"
+  cp "$TMP/.settings.bak" "$TMP/.claude/settings.json"
+  # A fresh install roots every hook at the project dir; one relative command
+  # (the pre-fix form, which --upgrade leaves alone) is reported.
+  grep -qF 'Hook commands are rooted at ${CLAUDE_PROJECT_DIR}' "$TMP/.doctor.log" \
+    && pass "doctor confirms hook commands are rooted" || fail "doctor did not confirm rooted hook commands"
+  settings_edit 'g = h["Stop"][0]["hooks"][0]; g["command"] = g["command"].replace("\"${CLAUDE_PROJECT_DIR}\"/", "")'
+  ( cd "$TMP" && bash ./scripts/doctor.sh >"$TMP/.doctor8.log" 2>&1 ) || true
+  grep -qF "1 hook command(s) use a relative .claude/hooks/ path" "$TMP/.doctor8.log" \
+    && grep -qF -- "- .claude/hooks/stop-gate.sh" "$TMP/.doctor8.log" \
+    && pass "doctor names the relative hook command" || fail "doctor did not name the relative hook command"
+  cp "$TMP/.settings.bak" "$TMP/.claude/settings.json"
+  # Absolute, ~ and $VAR paths don't depend on the cwd; wrapped relative ones do.
+  settings_edit 'h["Stop"][0]["hooks"] += [{"type": "command", "command": c} for c in ("$HOME/.claude/hooks/a.sh", "~/.claude/hooks/b.sh", "/abs/.claude/hooks/c.sh", "/usr/bin/env bash .claude/hooks/rel.sh")]'
+  ( cd "$TMP" && bash ./scripts/doctor.sh >"$TMP/.doctor10.log" 2>&1 ) || true
+  grep -qF "1 hook command(s) use a relative .claude/hooks/ path" "$TMP/.doctor10.log" \
+    && grep -qF -- "- /usr/bin/env bash .claude/hooks/rel.sh" "$TMP/.doctor10.log" \
+    && pass "doctor flags only the wrapped relative command, not absolute/~/\$HOME paths" || fail "doctor misjudged absolute or wrapped hook paths"
+  cp "$TMP/.settings.bak" "$TMP/.claude/settings.json"
+  # An oddly shaped settings.local.json is named, not mistaken for "rooted",
+  # and doesn't stop the rest of doctor.
+  printf '{"hooks": "x"}' > "$TMP/.claude/settings.local.json"
+  ( cd "$TMP" && bash ./scripts/doctor.sh >"$TMP/.doctor9.log" 2>&1 ) || true
+  grep -qF "Hook command paths not checked in .claude/settings.local.json" "$TMP/.doctor9.log" \
+    && ! grep -qF "Hook commands are rooted" "$TMP/.doctor9.log" && grep -q "Summary\|passed" "$TMP/.doctor9.log" \
+    && pass "doctor names an unreadable settings.local.json and carries on" || fail "doctor mishandled an unreadable settings.local.json"
+  rm -f "$TMP/.claude/settings.local.json"; rm -f "$TMP/.settings.bak"
 fi
 
 echo "== upgrade (idempotent) =="
@@ -415,6 +440,11 @@ UPGRADE4=$(sed "s/$(printf '\033')\[[0-9;]*m//g" "$TMP/.upgrade4.log")
 for needle in "retired-hook.sh" ".claude/hooks/secret-scan.sh" ".claude/hooks/ghost.sh"; do
   [[ "$UPGRADE4" == *"$needle"* ]] && pass "--upgrade reports $needle" || fail "--upgrade does not report $needle"
 done
+# ghost.sh is registered relative (the pre-fix form); the kit's own commands
+# are rooted, so it is the only one listed.
+REL_BLOCK=$(printf '%s\n' "$UPGRADE4" | sed -n '/Hook commands with a relative path/,/^$/p' | grep -E '^ +- ' || true)
+[ "$(printf '%s\n' "$REL_BLOCK" | sed 's/^ *//')" = "- .claude/hooks/ghost.sh" ] \
+  && pass "--upgrade lists exactly the relative hook command" || fail "--upgrade did not list only the relative ghost.sh command: $REL_BLOCK"
 [ "$(hash_of "$TMP/.claude/settings.json")" = "$SETTINGS_BEFORE" ] \
   && pass "--upgrade left .claude/settings.json untouched" || fail "--upgrade modified .claude/settings.json"
 

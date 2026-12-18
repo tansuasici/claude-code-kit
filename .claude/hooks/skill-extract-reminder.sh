@@ -10,7 +10,7 @@
 #       "hooks": [
 #         {
 #           "type": "command",
-#           "command": ".claude/hooks/skill-extract-reminder.sh"
+#           "command": "\"${CLAUDE_PROJECT_DIR}\"/.claude/hooks/skill-extract-reminder.sh"
 #         }
 #       ]
 #     }

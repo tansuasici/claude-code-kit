@@ -379,6 +379,61 @@ if [ -f ".claude/settings.json" ]; then
       warn "SKIP_TEST_FIRST is set in this shell — sessions started from it skip the test-first check"
     fi
   fi
+
+  # Hook commands must be rooted at the project dir. Hooks run in the session's
+  # current directory, so a relative .claude/hooks/x.sh is not found after a
+  # `cd` into a subfolder: exit 127, a non-blocking error, and the guard is off.
+  # --upgrade never edits settings.json, so installs from before the fix keep
+  # relative commands until this tells them.
+  if command -v python3 >/dev/null 2>&1; then
+    # One line per finding: rel<TAB>command, bad<TAB>file, plus total<TAB>n.
+    # Same rule as install.sh (kit_attention_report): a command that runs
+    # something under .claude/hooks/ without either root variable is relative,
+    # whatever shell or wrapper sits in front of it.
+    HOOK_PATHS=$(python3 - <<'PY' 2>/dev/null
+import json, re
+# Relative = .claude/hooks/ at the start of a word (optionally ./ or quoted);
+# an absolute, ~ or $VAR path has /, ~ or } in front and is not relative.
+REL = re.compile(r"(?:^|[\s\x22\x27;&|])(?:\./)?\.claude/hooks/")
+total = 0
+for p in (".claude/settings.json", ".claude/settings.local.json"):
+    try:
+        d = json.load(open(p))
+    except OSError:
+        continue
+    except ValueError:
+        print("bad\t" + p)
+        continue
+    try:
+        for groups in (d.get("hooks") or {}).values():
+            for g in groups or []:
+                for h in g.get("hooks") or []:
+                    c = str(h.get("command", ""))
+                    total += 1
+                    if REL.search(c) and "CLAUDE_PROJECT_DIR" not in c and "CLAUDE_PLUGIN_ROOT" not in c:
+                        print("rel\t" + c)
+    except Exception:
+        print("bad\t" + p)
+print("total\t" + str(total))
+PY
+) || true
+    REL_LIST=$(printf '%s\n' "$HOOK_PATHS" | awk -F'\t' '$1 == "rel" { print substr($0, length($1) + 2) }')
+    BAD_LIST=$(printf '%s\n' "$HOOK_PATHS" | awk -F'\t' '$1 == "bad" { print substr($0, length($1) + 2) }')
+    HOOK_TOTAL=$(printf '%s\n' "$HOOK_PATHS" | awk -F'\t' '$1 == "total" { print substr($0, length($1) + 2) }')
+    if [ -n "$BAD_LIST" ]; then
+      info "Hook command paths not checked in $(printf '%s\n' "$BAD_LIST" | paste -sd ',' -) — not valid settings"
+    fi
+    if [ -n "$REL_LIST" ]; then
+      warn "$(printf '%s\n' "$REL_LIST" | wc -l | tr -d ' ') hook command(s) use a relative .claude/hooks/ path — they stop running after a cd into a subfolder. Prefix each with \"\${CLAUDE_PROJECT_DIR}\"/ (see the kit's .claude/settings.json):"
+      printf '%s\n' "$REL_LIST" | sed 's/^/      - /'
+    elif [ -z "$HOOK_TOTAL" ]; then
+      info "Hook command paths not checked (python3 could not read the settings)"
+    elif [ "$HOOK_TOTAL" = "0" ] && [ -z "$BAD_LIST" ]; then
+      info "No hook commands registered"
+    elif [ -z "$BAD_LIST" ]; then
+      pass "Hook commands are rooted at \${CLAUDE_PROJECT_DIR}"
+    fi
+  fi
 else
   fail ".claude/settings.json missing"
 fi

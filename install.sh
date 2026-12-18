@@ -110,6 +110,9 @@ error() { echo -e "${RED}[error]${NC} $*"; exit 1; }
 #                            doesn't register — it never runs
 #   dangling<TAB><path>      .claude/settings.json runs a hook script that exists
 #                            neither in the project nor in the kit
+#   relative<TAB><command>  a hook command under .claude/hooks/ not rooted at
+#                            ${CLAUDE_PROJECT_DIR}: after a cd into a subfolder it
+#                            is not found and the hook silently doesn't run
 #   optin<TAB><count>        strict-profile hooks available but not registered
 kit_attention_report() {
   command -v python3 >/dev/null 2>&1 || return 0
@@ -175,6 +178,25 @@ if local is not None:
     optin = (strict - standard) - local
     if optin:
         print(f"optin\t{len(optin)}")
+
+# Relative = .claude/hooks/ at the start of a word (optionally ./ or quoted);
+# an absolute, ~ or $VAR path has /, ~ or } in front and is not relative.
+REL = re.compile(r"(?:^|[\s\x22\x27;&|])(?:\./)?\.claude/hooks/")
+# Relative hook commands. --upgrade never edits settings.json, so an install
+# from before the kit rooted its commands keeps the relative form; same rule
+# as scripts/doctor.sh.
+for name in ("settings.json", "settings.local.json"):
+    try:
+        with open(os.path.join(dest, ".claude", name)) as fh:
+            cfg = json.load(fh)
+        for groups in (cfg.get("hooks") or {}).values():
+            for g in groups or []:
+                for h in g.get("hooks") or []:
+                    c = str(h.get("command", ""))
+                    if REL.search(c) and "CLAUDE_PROJECT_DIR" not in c and "CLAUDE_PLUGIN_ROOT" not in c:
+                        print(f"relative\t{c}")
+    except Exception:
+        continue
 PY
 }
 
@@ -183,7 +205,7 @@ PY
 # may be the project's own, so they are shown but not counted).
 ATTENTION_COUNT=0
 print_attention() {
-  local report kind value stale="" listed="" unreg="" dangling="" optin=""
+  local report kind value stale="" listed="" unreg="" dangling="" relative="" optin=""
   ATTENTION_COUNT=0
   report=$(kit_attention_report "$1" "$2")
   [ -n "$report" ] || return 0
@@ -193,6 +215,7 @@ print_attention() {
       listed)       listed="${listed}       - ${value}"$'\n' ;;
       unregistered) unreg="${unreg}       - ${value}"$'\n';       ATTENTION_COUNT=$((ATTENTION_COUNT + 1)) ;;
       dangling)     dangling="${dangling}       - ${value}"$'\n'; ATTENTION_COUNT=$((ATTENTION_COUNT + 1)) ;;
+      relative)     relative="${relative}       - ${value}"$'\n'; ATTENTION_COUNT=$((ATTENTION_COUNT + 1)) ;;
       optin)        optin="$value" ;;
     esac
   done <<<"$report"
@@ -215,6 +238,11 @@ print_attention() {
     echo ""
     warn ".claude/settings.json runs hook scripts that don't exist — each one fails on every matching event:"
     printf '%s' "$dangling"
+  fi
+  if [ -n "$relative" ]; then
+    echo ""
+    warn "Hook commands with a relative path — after Claude cds into a subfolder they are not found and the hook silently doesn't run. Prefix each with \"\${CLAUDE_PROJECT_DIR}\"/ (see the kit's .claude/settings.json):"
+    printf '%s' "$relative"
   fi
   if [ -n "$optin" ]; then
     echo ""
@@ -1646,7 +1674,7 @@ if [ "$UPGRADE" = true ]; then
     echo "  - Resolve the conflicts above (merge each <file>.kit-new, then delete it)"
   fi
   if [ "$ATTENTION_COUNT" -gt 0 ]; then
-    echo "  - Handle the stale files / hook registrations listed above (--upgrade never edits .claude/settings.json)"
+    echo "  - Handle the stale files / hook registrations / relative hook commands listed above (--upgrade never edits .claude/settings.json)"
   fi
   echo "  - Start a Claude Code session"
 elif [ "$PROFILE" = "minimal" ]; then

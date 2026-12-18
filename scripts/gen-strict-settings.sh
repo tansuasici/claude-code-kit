@@ -62,7 +62,7 @@ for key, value in base.items():
     strict[key] = copy.deepcopy(value)
 
 def cmd(name):
-    return {"type": "command", "command": f".claude/hooks/{name}"}
+    return {"type": "command", "command": f'"${{CLAUDE_PROJECT_DIR}}"/.claude/hooks/{name}'}
 
 hooks = strict.setdefault("hooks", {})
 
