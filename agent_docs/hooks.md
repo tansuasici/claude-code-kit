@@ -169,7 +169,7 @@ Hooks are configured in `.claude/settings.json`:
 - **exit 2**: block the action (PreToolUse only) or block completion (Stop only)
 - **stdout**: for SessionStart and UserPromptSubmit, valid JSON of the form `{"additionalContext": "..."}` injects context into the model.
 - **stderr**: shown to Claude as feedback regardless of exit code.
-- **command path**: root it at `"${CLAUDE_PROJECT_DIR}"/`. Hooks run in the session's current directory, so a relative `.claude/hooks/x.sh` is not found once Claude `cd`s into a subfolder; that exits 127, which Claude Code treats as a non-blocking error, and the guard stops working without a word. `scripts/gen-plugin-hooks.sh` refuses a command without the prefix, so CI catches one that slips in.
+- **command path**: root it at `"${CLAUDE_PROJECT_DIR}"/`. Hooks run in the session's current directory, so a relative `.claude/hooks/x.sh` is not found once Claude `cd`s into a subfolder; that exits 127, which Claude Code treats as a non-blocking error, and the guard stops working without a word. `install.sh --upgrade` and `scripts/doctor.sh` list any hook command still relative (upgrades never edit `settings.json`, so fix those by hand).
 
 The hook receives tool input as JSON via stdin.
 

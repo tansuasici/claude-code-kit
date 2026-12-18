@@ -292,8 +292,17 @@ if command -v python3 >/dev/null 2>&1; then
   settings_edit 'g = h["Stop"][0]["hooks"][0]; g["command"] = g["command"].replace("\"${CLAUDE_PROJECT_DIR}\"/", "")'
   ( cd "$TMP" && bash ./scripts/doctor.sh >"$TMP/.doctor8.log" 2>&1 ) || true
   grep -qF "1 hook command(s) use a relative .claude/hooks/ path" "$TMP/.doctor8.log" \
-    && pass "doctor warns about a relative hook command" || fail "doctor did not warn about a relative hook command"
-  cp "$TMP/.settings.bak" "$TMP/.claude/settings.json"; rm -f "$TMP/.settings.bak"
+    && grep -qF -- "- .claude/hooks/stop-gate.sh" "$TMP/.doctor8.log" \
+    && pass "doctor names the relative hook command" || fail "doctor did not name the relative hook command"
+  cp "$TMP/.settings.bak" "$TMP/.claude/settings.json"
+  # An oddly shaped settings.local.json is named, not mistaken for "rooted",
+  # and doesn't stop the rest of doctor.
+  printf '{"hooks": "x"}' > "$TMP/.claude/settings.local.json"
+  ( cd "$TMP" && bash ./scripts/doctor.sh >"$TMP/.doctor9.log" 2>&1 ) || true
+  grep -qF "Hook command paths not checked in .claude/settings.local.json" "$TMP/.doctor9.log" \
+    && ! grep -qF "Hook commands are rooted" "$TMP/.doctor9.log" && grep -q "Summary\|passed" "$TMP/.doctor9.log" \
+    && pass "doctor names an unreadable settings.local.json and carries on" || fail "doctor mishandled an unreadable settings.local.json"
+  rm -f "$TMP/.claude/settings.local.json"; rm -f "$TMP/.settings.bak"
 fi
 
 echo "== upgrade (idempotent) =="
@@ -424,6 +433,11 @@ UPGRADE4=$(sed "s/$(printf '\033')\[[0-9;]*m//g" "$TMP/.upgrade4.log")
 for needle in "retired-hook.sh" ".claude/hooks/secret-scan.sh" ".claude/hooks/ghost.sh"; do
   [[ "$UPGRADE4" == *"$needle"* ]] && pass "--upgrade reports $needle" || fail "--upgrade does not report $needle"
 done
+# ghost.sh is registered relative (the pre-fix form); the kit's own commands
+# are rooted, so it is the only one listed.
+REL_BLOCK=$(printf '%s\n' "$UPGRADE4" | sed -n '/Hook commands with a relative path/,/^$/p' | grep -E '^ +- ' || true)
+[ "$(printf '%s\n' "$REL_BLOCK" | sed 's/^ *//')" = "- .claude/hooks/ghost.sh" ] \
+  && pass "--upgrade lists exactly the relative hook command" || fail "--upgrade did not list only the relative ghost.sh command: $REL_BLOCK"
 [ "$(hash_of "$TMP/.claude/settings.json")" = "$SETTINGS_BEFORE" ] \
   && pass "--upgrade left .claude/settings.json untouched" || fail "--upgrade modified .claude/settings.json"
 
