@@ -214,6 +214,10 @@ Each scenario runs in a **fresh temp directory** — no shared state between sce
 | s190 | `stop-gate-new-turn-blocks-again` | After giving up, the next turn's first stop (`stop_hook_active` false) blocks again |
 | s191 | `stop-gate-retry-cap-off` | `CCK_STOP_RETRY_CAP=0` → no cap: every repeat blocks |
 | s192 | `test-first-gate-gives-up-after-retry-cap` | Strict test-first-gate: same block 3× while continuing → let through, handoff note written |
+| s193 | `protect-changes-allows-security-doc-page` | Edit `security/threat-model.md` → exit 0 (docs under auth/security paths aren't auth logic) |
+| s194 | `protect-changes-still-blocks-security-code` | Edit `security/auth/login.ts` and `src/security/Policy.java` → exit 2 |
+| s195 | `protect-changes-allow-file-exempts-glob` | `.claude/protect-changes.allow` with `security/*.yml`: `security/config.yml` → 0, `src/auth/session.ts` still → 2 |
+| s196 | `protect-changes-allow-file-never-exempts-config` | Allow file with `*`: the allow file itself and `.claude/hooks/**` still → 2 |
 
 ## Add a scenario
 
