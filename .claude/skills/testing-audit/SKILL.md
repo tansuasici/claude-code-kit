@@ -136,7 +136,7 @@ When one is present:
 
 1. **Require a clean tree.** `git status --porcelain` must be empty before the run. A run that is interrupted can leave a mutated copy of a source file behind, and on an already-dirty tree you cannot tell that copy from the user's own edits.
 2. **Scope it to the modules Phase 2 flagged**, never the whole repo. Every mutant re-runs the suite, so a full pass costs minutes to hours — this is why mutation testing belongs in an on-demand audit and not in an edit-time hook.
-3. **Check the tree again afterwards.** Anything beyond the tool's own scratch and metrics directories means the run left the tree dirty: restore it with `git checkout --` and report that as a finding.
+3. **Check the tree again afterwards.** Anything beyond the tool's own scratch and metrics directories means the run left the tree dirty: list those files, report that as a finding, and ask the user to restore them (discarding changes is theirs to do; `block-dangerous-commands` blocks `git checkout --` / `git restore`).
 4. **Report each survivor by `file:line`.** A surviving mutant names one missing assertion, which is actionable; a bare percentage is not. Score as `killed / (killed + survived)`.
 
 Read the exit code rather than parsing stdout, and keep "nothing ran" distinct from "nothing survived":

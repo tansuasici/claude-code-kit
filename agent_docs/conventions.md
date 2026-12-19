@@ -221,7 +221,7 @@ chore/short-description
 
 ### Merging Pull Requests
 
-- **Use squash merge only** (`gh pr merge --squash`).
+- **Use squash merge only.** The user merges, in the GitHub UI or with `gh pr merge --squash` in their own shell — `block-dangerous-commands` blocks `gh pr merge` for Claude.
 - Merge commits with `--merge` produce a synthesized merge commit whose body inherits the feature branch's HEAD subject. release-please then sees both the original commit AND the merge commit as separate `feat:`/`fix:` entries — every PR shows up twice in the changelog.
 - Squash merging produces one commit on `main` with the PR title as subject. release-please records one entry. Linear history.
 - Rebase merge avoids the duplicate problem too but pollutes `main` with the branch's intermediate commits.

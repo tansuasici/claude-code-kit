@@ -1,0 +1,6 @@
+{
+  "name": "s173-block-dangerous-allows-restore-staged",
+  "hook": ".claude/hooks/block-dangerous-commands.sh",
+  "payload": { "tool_name": "Bash", "tool_input": { "command": "git restore --staged src/app.ts" } },
+  "expect": { "exit_code": 0, "stdout_empty": true }
+}

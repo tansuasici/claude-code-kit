@@ -1,0 +1,6 @@
+{
+  "name": "s175-block-dangerous-gh-pr-merge",
+  "hook": ".claude/hooks/block-dangerous-commands.sh",
+  "payload": { "tool_name": "Bash", "tool_input": { "command": "gh pr merge 42 --squash --delete-branch" } },
+  "expect": { "exit_code": 2, "stderr_contains": ["BLOCKED"] }
+}
