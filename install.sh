@@ -115,6 +115,9 @@ error() { echo -e "${RED}[error]${NC} $*"; exit 1; }
 #                            is not found and the hook silently doesn't run
 #   noread<TAB><tools>       protect-files.sh is registered but not on these
 #                            read tools (Read, Grep): secret files stay readable
+#   wideallow<TAB><rule>     an allow rule the kit has since narrowed (its
+#                            wildcard also approves git branch -D, git difftool
+#                            -x, npx tsc-<pkg>), with the file it is in
 #   optin<TAB><count>        strict-profile hooks available but not registered
 kit_attention_report() {
   command -v python3 >/dev/null 2>&1 || return 0
@@ -214,6 +217,31 @@ if local is not None:
     if optin:
         print(f"optin\t{len(optin)}")
 
+# Allow rules the kit used to ship: their wildcard has no space before it, so
+# it also approves forms nobody meant to allow (git branch -D, git difftool -x,
+# git diff --output=<file>, npx tsc-<any package>). Same list as
+# scripts/doctor.sh (test-install checks they match).
+RETIRED_ALLOW = (
+    "Bash(npm test*)", "Bash(npm run lint*)", "Bash(npm run build*)",
+    "Bash(npx tsc*)", "Bash(npx jest*)", "Bash(npx vitest*)", "Bash(npx playwright*)",
+    "Bash(pytest*)", "Bash(mypy*)", "Bash(ruff*)", "Bash(go test*)",
+    "Bash(cargo test*)", "Bash(cargo clippy*)", "Bash(git status*)",
+    "Bash(git diff*)", "Bash(git log*)", "Bash(git branch*)", "Bash(git show*)",
+    "Bash(ls*)", "Bash(which*)",
+)
+for name in ("settings.json", "settings.local.json"):
+    try:
+        with open(os.path.join(dest, ".claude", name)) as fh:
+            perms = json.load(fh).get("permissions")
+        allow = perms.get("allow") if isinstance(perms, dict) else None
+        if not isinstance(allow, list):
+            continue
+        for rule in RETIRED_ALLOW:
+            if rule in allow:
+                print(f"wideallow\t{rule} (.claude/{name})")
+    except Exception:
+        continue
+
 # Relative = .claude/hooks/ at the start of a word (optionally ./ or quoted);
 # an absolute, ~ or $VAR path has /, ~ or } in front and is not relative.
 REL = re.compile(r"(?:^|[\s\x22\x27;&|])(?:\./)?\.claude/hooks/")
@@ -240,7 +268,7 @@ PY
 # may be the project's own, so they are shown but not counted).
 ATTENTION_COUNT=0
 print_attention() {
-  local report kind value stale="" listed="" unreg="" dangling="" relative="" noread="" optin=""
+  local report kind value stale="" listed="" unreg="" dangling="" relative="" noread="" wideallow="" optin=""
   ATTENTION_COUNT=0
   report=$(kit_attention_report "$1" "$2")
   [ -n "$report" ] || return 0
@@ -252,6 +280,8 @@ print_attention() {
       dangling)     dangling="${dangling}       - ${value}"$'\n'; ATTENTION_COUNT=$((ATTENTION_COUNT + 1)) ;;
       relative)     relative="${relative}       - ${value}"$'\n'; ATTENTION_COUNT=$((ATTENTION_COUNT + 1)) ;;
       noread)       noread="$value";                          ATTENTION_COUNT=$((ATTENTION_COUNT + 1)) ;;
+      wideallow)    [ -n "$wideallow" ] || ATTENTION_COUNT=$((ATTENTION_COUNT + 1))
+                    wideallow="${wideallow}       - ${value}"$'\n' ;;
       optin)        optin="$value" ;;
     esac
   done <<<"$report"
@@ -283,6 +313,11 @@ print_attention() {
   if [ -n "$noread" ]; then
     echo ""
     warn "protect-files.sh doesn't run on $noread — Claude can read .env files and private keys. Add a PreToolUse group with matcher \"Read|Grep\" that runs it (see the kit's .claude/settings.json)."
+  fi
+  if [ -n "$wideallow" ]; then
+    echo ""
+    warn "Allow rules from an older kit — a * with no space before it approves more than the command it names (git diff* also matched git difftool -x <cmd>, git branch* matched git branch -D, npx tsc* matched npx tsc-<any package>). Replace your permissions.allow with the one in the kit's current .claude/settings.json:"
+    printf '%s' "$wideallow"
   fi
   if [ -n "$optin" ]; then
     echo ""
@@ -1714,7 +1749,7 @@ if [ "$UPGRADE" = true ]; then
     echo "  - Resolve the conflicts above (merge each <file>.kit-new, then delete it)"
   fi
   if [ "$ATTENTION_COUNT" -gt 0 ]; then
-    echo "  - Handle the stale files / hook registrations / relative hook commands / protect-files read gap listed above (--upgrade never edits .claude/settings.json)"
+    echo "  - Handle the stale files / hook registrations / relative hook commands / protect-files read gap / wide allow rules listed above (--upgrade never edits .claude/settings.json)"
   fi
   echo "  - Start a Claude Code session"
 elif [ "$PROFILE" = "minimal" ]; then

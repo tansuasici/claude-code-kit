@@ -311,6 +311,18 @@ if command -v python3 >/dev/null 2>&1; then
   grep -qF "protect-files.sh doesn't run on Read or Grep" "$TMP/.doctor11.log" \
     && pass "doctor warns when protect-files skips Read and Grep" || fail "doctor did not warn that protect-files skips Read and Grep"
   cp "$TMP/.settings.bak" "$TMP/.claude/settings.json"
+  # The kit narrowed Bash(git branch*) — its wildcard also approved git branch -D.
+  ! grep -qF "allow rule(s) from an older kit" "$TMP/.doctor.log" \
+    && pass "doctor is quiet about the narrowed allow rules on a fresh install" || fail "doctor flagged allow rules on a fresh install"
+  settings_edit 'd["permissions"]["allow"].append("Bash(git branch*)")'
+  printf '{"permissions": {"allow": ["Bash(git diff*)"]}}' > "$TMP/.claude/settings.local.json"
+  ( cd "$TMP" && bash ./scripts/doctor.sh >"$TMP/.doctor12.log" 2>&1 ) || true
+  grep -qF "2 allow rule(s) from an older kit" "$TMP/.doctor12.log" \
+    && grep -qF -- "- Bash(git branch*) (.claude/settings.json)" "$TMP/.doctor12.log" \
+    && grep -qF -- "- Bash(git diff*) (.claude/settings.local.json)" "$TMP/.doctor12.log" \
+    && pass "doctor lists each old allow rule with its file" || fail "doctor did not list the old allow rules with their files"
+  rm -f "$TMP/.claude/settings.local.json"
+  cp "$TMP/.settings.bak" "$TMP/.claude/settings.json"
   # An oddly shaped settings.local.json is named, not mistaken for "rooted",
   # and doesn't stop the rest of doctor.
   printf '{"hooks": "x"}' > "$TMP/.claude/settings.local.json"
@@ -418,6 +430,8 @@ for groups in d["hooks"].values():
         g["hooks"] = [h for h in g["hooks"] if "secret-scan.sh" not in h.get("command", "")]
 d["hooks"].setdefault("PostToolUse", []).append(
     {"matcher": "Edit", "hooks": [{"type": "command", "command": ".claude/hooks/ghost.sh"}]})
+# The allow rule the kit narrowed: its wildcard also approved git branch -D.
+d.setdefault("permissions", {}).setdefault("allow", []).append("Bash(git branch*)")
 # The registration from before reads were guarded: Edit/Write only.
 d["hooks"]["PreToolUse"] = [g for g in d["hooks"]["PreToolUse"] if g.get("matcher") != "Read|Grep"]
 json.dump(d, open(f, "w"), indent=2)
@@ -456,6 +470,18 @@ done
 REL_BLOCK=$(printf '%s\n' "$UPGRADE4" | sed -n '/Hook commands with a relative path/,/^$/p' | grep -E '^ +- ' || true)
 [ "$(printf '%s\n' "$REL_BLOCK" | sed 's/^ *//')" = "- .claude/hooks/ghost.sh" ] \
   && pass "--upgrade lists exactly the relative hook command" || fail "--upgrade did not list only the relative ghost.sh command: $REL_BLOCK"
+WIDE_BLOCK=$(printf '%s\n' "$UPGRADE4" | sed -n '/Allow rules from an older kit/,/^$/p' | grep -E '^ +- ' || true)
+[ "$(printf '%s\n' "$WIDE_BLOCK" | sed 's/^ *//')" = "- Bash(git branch*) (.claude/settings.json)" ] \
+  && pass "--upgrade lists the old Bash(git branch*) allow rule" || fail "--upgrade did not list Bash(git branch*): $WIDE_BLOCK"
+# doctor.sh and install.sh each carry the retired allow-rule list; they must agree.
+RETIRED_SRC=$(python3 - "$KIT_ROOT" <<'PY'
+import re, sys
+grab = lambda f: re.search(r"RETIRED_ALLOW = \((.*?)\)\n", open(f).read(), re.S).group(1)
+a, b = grab(sys.argv[1] + "/scripts/doctor.sh"), grab(sys.argv[1] + "/install.sh")
+print("same" if a == b else "differ")
+PY
+)
+[ "$RETIRED_SRC" = same ] && pass "doctor.sh and install.sh list the same retired allow rules" || fail "RETIRED_ALLOW differs between doctor.sh and install.sh"
 [[ "$UPGRADE4" == *"protect-files.sh doesn't run on Read, Grep"* ]] \
   && pass "--upgrade reports protect-files not running on Read and Grep" || fail "--upgrade did not report protect-files skipping Read and Grep"
 [ "$(hash_of "$TMP/.claude/settings.json")" = "$SETTINGS_BEFORE" ] \

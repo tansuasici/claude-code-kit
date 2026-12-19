@@ -24,6 +24,38 @@ fail() { echo -e "  ${RED}✗${NC} $1"; FAIL=$((FAIL + 1)); }
 warn() { echo -e "  ${YELLOW}!${NC} $1"; WARN=$((WARN + 1)); }
 info() { echo -e "  ${BLUE}—${NC} $1"; }
 
+# _doctor_retired_allow — allow rules the kit used to ship, one "<file>\t<rule>"
+# line each. Their wildcard has no space before it, so it also approves forms
+# nobody meant to allow: git branch -D, git difftool -x <cmd>, git diff
+# --output=<file>, npx tsc-<any package>. --upgrade never edits settings.json,
+# so an older install keeps them. Same list as install.sh (test-install checks).
+_doctor_retired_allow() {
+  python3 - <<'PY' || true
+import json
+
+RETIRED_ALLOW = (
+    "Bash(npm test*)", "Bash(npm run lint*)", "Bash(npm run build*)",
+    "Bash(npx tsc*)", "Bash(npx jest*)", "Bash(npx vitest*)", "Bash(npx playwright*)",
+    "Bash(pytest*)", "Bash(mypy*)", "Bash(ruff*)", "Bash(go test*)",
+    "Bash(cargo test*)", "Bash(cargo clippy*)", "Bash(git status*)",
+    "Bash(git diff*)", "Bash(git log*)", "Bash(git branch*)", "Bash(git show*)",
+    "Bash(ls*)", "Bash(which*)",
+)
+for name in ("settings.json", "settings.local.json"):
+    try:
+        with open(".claude/" + name) as f:
+            perms = json.load(f).get("permissions")
+    except Exception:
+        continue
+    allow = perms.get("allow") if isinstance(perms, dict) else None
+    if not isinstance(allow, list):
+        continue
+    for rule in RETIRED_ALLOW:
+        if rule in allow:
+            print(name + "\t" + rule)
+PY
+}
+
 # Prints how the gates are wired in .claude/settings.json + settings.local.json
 # (Claude Code merges both): qg=ok|missing, sg=ok|missing, tf=ok|missing,
 # tfg=ok|missing, tr=ok|missing for the per-edit test run, cg=ok|missing for the
@@ -372,6 +404,11 @@ if [ -f ".claude/settings.json" ]; then
       # registration costs the next session its starting point, nothing more.
       if [[ "$WIRING" == *"nrt=missing"* ]]; then
         warn "next-red-test.sh is not registered under SessionEnd — the handoff never names the test to come back to"
+      fi
+      RETIRED=$(_doctor_retired_allow 2>/dev/null)
+      if [ -n "$RETIRED" ]; then
+        warn "$(printf '%s\n' "$RETIRED" | wc -l | tr -d ' ') allow rule(s) from an older kit — a * with no space before it approves more than the command it names (git diff* also matched git difftool -x <cmd>, git branch* matched git branch -D, npx tsc* matched npx tsc-<any package>). Replace your permissions.allow with the one in the kit's current .claude/settings.json:"
+        printf '%s\n' "$RETIRED" | awk -F'\t' '{ print "      - " $2 " (.claude/" $1 ")" }'
       fi
       if [[ "$WIRING" == *"pf=ok"* ]]; then
         pass "protect-files.sh guards reads too (PreToolUse on Read and Grep)"
