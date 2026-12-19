@@ -1,0 +1,37 @@
+{
+  "name": "s194-protect-changes-still-blocks-security-code",
+  "steps": [
+    {
+      "hook": ".claude/hooks/protect-changes.sh",
+      "payload": {
+        "tool_name": "Edit",
+        "cwd": "{TMPROOT}",
+        "tool_input": {
+          "file_path": "{TMPROOT}/security/auth/login.ts"
+        }
+      },
+      "expect": {
+        "exit_code": 2,
+        "stderr_contains": [
+          "BLOCKED"
+        ]
+      }
+    },
+    {
+      "hook": ".claude/hooks/protect-changes.sh",
+      "payload": {
+        "tool_name": "Edit",
+        "cwd": "{TMPROOT}",
+        "tool_input": {
+          "file_path": "{TMPROOT}/src/security/Policy.java"
+        }
+      },
+      "expect": {
+        "exit_code": 2,
+        "stderr_contains": [
+          "BLOCKED"
+        ]
+      }
+    }
+  ]
+}

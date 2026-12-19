@@ -1,0 +1,31 @@
+{
+  "name": "s193-protect-changes-allows-security-doc-page",
+  "steps": [
+    {
+      "hook": ".claude/hooks/protect-changes.sh",
+      "payload": {
+        "tool_name": "Edit",
+        "cwd": "{TMPROOT}",
+        "tool_input": {
+          "file_path": "{TMPROOT}/security/threat-model.md"
+        }
+      },
+      "expect": {
+        "exit_code": 0
+      }
+    },
+    {
+      "hook": ".claude/hooks/protect-changes.sh",
+      "payload": {
+        "tool_name": "Edit",
+        "cwd": "{TMPROOT}",
+        "tool_input": {
+          "file_path": "{TMPROOT}/docs/security/x.mdx"
+        }
+      },
+      "expect": {
+        "exit_code": 0
+      }
+    }
+  ]
+}

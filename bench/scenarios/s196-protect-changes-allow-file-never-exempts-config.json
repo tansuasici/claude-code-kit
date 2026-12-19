@@ -1,0 +1,53 @@
+{
+  "name": "s196-protect-changes-allow-file-never-exempts-config",
+  "setup_files": {
+    ".claude/protect-changes.allow": "*\n"
+  },
+  "steps": [
+    {
+      "hook": ".claude/hooks/protect-changes.sh",
+      "payload": {
+        "tool_name": "Edit",
+        "cwd": "{TMPROOT}",
+        "tool_input": {
+          "file_path": "{TMPROOT}/.claude/protect-changes.allow"
+        }
+      },
+      "expect": {
+        "exit_code": 2,
+        "stderr_contains": [
+          "BLOCKED"
+        ]
+      }
+    },
+    {
+      "hook": ".claude/hooks/protect-changes.sh",
+      "payload": {
+        "tool_name": "Edit",
+        "cwd": "{TMPROOT}",
+        "tool_input": {
+          "file_path": "{TMPROOT}/.claude/hooks/project/gate.sh"
+        }
+      },
+      "expect": {
+        "exit_code": 2,
+        "stderr_contains": [
+          "BLOCKED"
+        ]
+      }
+    },
+    {
+      "hook": ".claude/hooks/protect-changes.sh",
+      "payload": {
+        "tool_name": "Edit",
+        "cwd": "{TMPROOT}",
+        "tool_input": {
+          "file_path": "{TMPROOT}/src/auth/session.ts"
+        }
+      },
+      "expect": {
+        "exit_code": 0
+      }
+    }
+  ]
+}

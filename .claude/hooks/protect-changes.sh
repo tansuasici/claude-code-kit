@@ -15,6 +15,14 @@
 # session, or pass it explicitly to the hook subshell. Reasoning behind the
 # approval must be recorded in tasks/decisions.md (ADR template).
 #
+# Project exemptions: .claude/protect-changes.allow lists globs (one per line,
+# relative to the project root, `#` comments) for paths this project doesn't
+# want blocked — say docs pages under security/. A path that matches one is let
+# through, except the gate config below: the allow file itself, hooks and
+# settings never are. The allow file sits under that config, so only the user
+# edits it. Documentation (*.md, *.mdx) under auth/security paths isn't blocked
+# in the first place.
+#
 # Build configs (tsconfig, next.config, tailwind.config, Dockerfile, …) only
 # hard-block when CCK_PROTECT_BUILD_CONFIGS=1 (set by the strict profile). In
 # the standard profile they emit a non-blocking heads-up instead, since they are
@@ -63,7 +71,8 @@ REASON=""
 # Claude Code's own config and the kit's gate config: hook scripts, settings
 # files (project and ~/.claude), the MCP allowlist, commands.json and the
 # recorded gate state in .hook-state/ (*.json, *.jsonl, *.tsv, quality-gate-*;
-# the handoff and journal .md files stay editable). Editing any of them can switch off
+# the handoff and journal .md files stay editable), and this hook's own allow file.
+# Editing any of them can switch off
 # every other gate — unregister or rewrite a hook, set CLAUDE_APPROVED=1 in the
 # settings env, allow any MCP server, point a check at `true`, fake a pass.
 # Claude Code prompts for writes under .claude/ in default mode (until the user
@@ -77,6 +86,7 @@ config_path() {
   case "$1" in
     .claude/hooks/*|*/.claude/hooks/*|.claude/settings*.json|*/.claude/settings*.json) return 0 ;;
     .claude/mcp-allowlist.txt|*/.claude/mcp-allowlist.txt|.claude/commands.json|*/.claude/commands.json) return 0 ;;
+    .claude/protect-changes.allow|*/.claude/protect-changes.allow) return 0 ;;
     .hook-state/*.json|*/.hook-state/*.json|.hook-state/*.jsonl|*/.hook-state/*.jsonl|.hook-state/*.tsv|*/.hook-state/*.tsv|.hook-state/quality-gate-*|*/.hook-state/quality-gate-*) return 0 ;;
   esac
   return 1
@@ -139,6 +149,7 @@ fi
 if [ "$BLOCKED" = false ]; then
   case "$NORM" in
     */components/*) ;; # presentational — not an auth-logic change
+    *.md|*.mdx) ;;     # documentation — a threat-model page isn't auth logic
     */auth/*|auth/*|*/security/*|security/*|*/permissions/*|permissions/*|*/middleware/auth*|*/lib/auth/*)
       BLOCKED=true
       REASON="auth/security path — verify threat model and add tests before editing"
@@ -172,6 +183,42 @@ if [ "$BLOCKED" = false ]; then
   esac
 fi
 
+# Project exemptions (.claude/protect-changes.allow). Never for the gate config.
+# Globs are matched against the path relative to the project root, as bash
+# `case` patterns: `*` also crosses `/`.
+if [ "$BLOCKED" = true ] && [ "$CONFIG_EDIT" = false ] && [ -f "$ROOT/.claude/protect-changes.allow" ]; then
+  REL="$FILE_PATH"
+  case "$REL" in
+    /*) ;;
+    *) SESSION_CWD=$(parse_json_field "cwd"); REL="${SESSION_CWD:-$PWD}/$REL" ;;
+  esac
+  REL=$(printf '%s' "$REL" | sed -E 's#/+#/#g; :d
+    s#/\./#/#g
+    t d
+    s#^\./##
+    :u
+    s#(^|/)[^/]+/\.\./#\1#
+    t u')
+  ROOT_N="$ROOT"
+  while [ "${ROOT_N%/}" != "$ROOT_N" ]; do ROOT_N="${ROOT_N%/}"; done
+  case "$REL" in
+    "$ROOT_N"/*) REL="${REL#"$ROOT_N"/}" ;;
+    *) REL="" ;;  # outside the project (or unresolvable): no exemption applies
+  esac
+  if [ -n "$REL" ]; then
+    while IFS= read -r glob || [ -n "$glob" ]; do
+      glob="${glob%%#*}"
+      glob="${glob#"${glob%%[![:space:]]*}"}"
+      glob="${glob%"${glob##*[![:space:]]}"}"
+      [ -n "$glob" ] || continue
+      # shellcheck disable=SC2254  # the glob is the pattern
+      case "$REL" in
+        $glob) exit 0 ;;
+      esac
+    done <"$ROOT/.claude/protect-changes.allow"
+  fi
+fi
+
 if [ "$BLOCKED" = true ]; then
   bump_counter "$ROOT/.hook-state/hook-firings.json" "protect-changes"
   if [ "$CONFIG_EDIT" = true ]; then
@@ -195,7 +242,9 @@ To proceed:
   2. Record the decision in tasks/decisions.md using the ADR template
   3. Re-run with CLAUDE_APPROVED=1 in the environment
 
-Projects can override this list via .claude/hooks/project/ (see hooks.md).
+If this path should never need approval in this project (docs, say), the user
+can list a glob for it in .claude/protect-changes.allow (see hooks.md). Don't
+write that file yourself, by any means: suggest the line to the user.
 EOF
   exit 2
 fi
