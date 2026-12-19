@@ -34,6 +34,10 @@
 # profile is read, nothing in this hook can block, and its failure trap is armed
 # only in strict mode.
 #
+# Retry cap: the same block repeated CCK_STOP_RETRY_CAP times (3) in a row while
+# Claude Code is already continuing because of a Stop hook is let through once,
+# with a systemMessage to the user and a handoff note (lib/stop-retry.sh).
+#
 # Registered beside stop-gate.sh under Stop. Nothing here depends on the order
 # Claude Code runs them in: this hook reads its own state and reaches its own
 # verdict, and a block from either one is a block.
@@ -50,7 +54,12 @@ STRICT=0
 on_exit() {
   local rc=$?
   if [ "$rc" != 0 ] && [ "$rc" != 2 ]; then
-    echo "BLOCKED by test-first-gate.sh: the test-first check itself failed (exit $rc), so the Test List can't be confirmed. Set SKIP_TEST_FIRST=1 to bypass while it is broken." >&2
+    local m="BLOCKED by test-first-gate.sh: the test-first check itself failed (exit $rc), so the Test List can't be confirmed. Set SKIP_TEST_FIRST=1 to bypass while it is broken."
+    if declare -F stop_block >/dev/null; then
+      set +e
+      stop_block test-first-gate "${ROOT:-${CLAUDE_PROJECT_DIR:-$PWD}}" "${SID:--}" "$m"
+    fi
+    echo "$m" >&2
     exit 2
   fi
 }
@@ -69,7 +78,7 @@ HOOK_LIB="$HOOK_DIR/lib"
 # A missing library is not "no files owe a test": without test_exists_for every
 # record would be skipped and the stop would read as clean. Say so and block,
 # the same way stop-gate.sh turns unreadable state into an error status.
-for lib in json-parse.sh test-paths.sh test-run-log.sh; do
+for lib in json-parse.sh test-paths.sh test-run-log.sh stop-retry.sh; do
   [ -r "$HOOK_LIB/$lib" ] && continue
   echo "BLOCKED by test-first-gate.sh: $HOOK_LIB/$lib is missing or unreadable, so the Test List can't be confirmed. Reinstall the hooks (./scripts/doctor.sh) or set SKIP_TEST_FIRST=1 to bypass while it is broken." >&2
   exit 2
@@ -77,6 +86,7 @@ done
 source "$HOOK_LIB/json-parse.sh"
 source "$HOOK_LIB/test-paths.sh"
 source "$HOOK_LIB/test-run-log.sh"
+source "$HOOK_LIB/stop-retry.sh"
 
 ROOT="${CLAUDE_PROJECT_DIR:-$PWD}"
 PENDING="$ROOT/.hook-state/test-first-pending.tsv"
@@ -96,8 +106,7 @@ ours() { [ "$SID" = "-" ] || [ "$1" = "-" ] || [ "$1" = "$SID" ]; }
 # would drop every record and the stop would read as clean. Say so and block,
 # the same way stop-gate.sh turns unreadable state into an error status.
 unreadable() {
-  echo "BLOCKED by test-first-gate.sh: $1 exists but is unreadable, so what this session owes can't be read. Fix its permissions or set SKIP_TEST_FIRST=1 to bypass." >&2
-  exit 2
+  stop_block test-first-gate "$ROOT" "$SID" "BLOCKED by test-first-gate.sh: $1 exists but is unreadable, so what this session owes can't be read. Fix its permissions or set SKIP_TEST_FIRST=1 to bypass."
 }
 
 # Source files that still owe a test.
@@ -138,7 +147,7 @@ if [ "$COUNT" = 0 ] && [ "$RED_COUNT" = 0 ]; then
   exit 0
 fi
 
-{
+MSG=$({
   if [ "$COUNT" -gt 0 ]; then
     echo "BLOCKED by test-first-gate.sh: $COUNT file(s) this session edited have no test."
     echo ""
@@ -159,5 +168,5 @@ fi
     echo "an error is the command, not the code — fix .claude/commands.json → test-file,"
     echo "or set SKIP_TEST_FIRST=1 for this session and say why in tasks/handoff.md."
   fi
-} >&2
-exit 2
+})
+stop_block test-first-gate "$ROOT" "$SID" "$MSG"

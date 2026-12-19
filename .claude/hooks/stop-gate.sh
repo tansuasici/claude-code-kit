@@ -36,6 +36,10 @@
 # block — quality-gate.sh told Claude at edit time that they are NOT verified —
 # and never count as passed.
 #
+# Retry cap: the same block repeated CCK_STOP_RETRY_CAP times (3) in a row while
+# Claude Code is already continuing because of a Stop hook is let through once,
+# with a systemMessage to the user and a handoff note (lib/stop-retry.sh).
+#
 # Escape hatch: set CLAUDE_SKIP_QUALITY_GATE=1 (or SKIP_QUALITY_GATE=1) for
 # the session when test infrastructure is broken or an intentional ship is
 # in progress. Recording the bypass reason in tasks/decisions.md or
@@ -54,7 +58,12 @@ INPUT=$(cat)
 on_exit() {
   local rc=$?
   if [ "$rc" != 0 ] && [ "$rc" != 2 ]; then
-    echo "BLOCKED by stop-gate.sh: the gate check itself failed (exit $rc), so completion can't be confirmed. Set SKIP_QUALITY_GATE=1 to bypass while it is broken." >&2
+    local m="BLOCKED by stop-gate.sh: the gate check itself failed (exit $rc), so completion can't be confirmed. Set SKIP_QUALITY_GATE=1 to bypass while it is broken."
+    if declare -F stop_block >/dev/null; then
+      set +e
+      stop_block stop-gate "${ROOT:-${CLAUDE_PROJECT_DIR:-$PWD}}" "${SID:--}" "$m"
+    fi
+    echo "$m" >&2
     exit 2
   fi
 }
@@ -67,6 +76,7 @@ source "$HOOK_LIB/state-counter.sh"
 source "$HOOK_LIB/roots.sh"
 source "$HOOK_LIB/project-commands.sh"
 source "$HOOK_LIB/gate-state.sh"
+source "$HOOK_LIB/stop-retry.sh"
 
 python3_usable || true  # probe once; the command substitutions below reuse the answer
 
@@ -403,13 +413,14 @@ To reset it, delete quality-gate-state.json and last_quality_gate.json in
 ${UNREADABLE}then save the files you edited again so their checks re-run.
 "
   fi
-  cat <<EOF >&2
+  MSG=$(cat <<EOF
 BLOCKED by stop-gate.sh: the quality gate has not passed for every file edited this session.
 ${BLOCK_LIST}${SHOWN_STATE}
 ${RESET_HELP}Fix the failing check and re-run, or set SKIP_QUALITY_GATE=1 if the
 failure is unrelated to your change (e.g. broken test infrastructure).
 EOF
-  exit 2
+)
+  stop_block stop-gate "$ROOT" "$SID" "$MSG"
 fi
 
 if [ -n "$UNVERIFIED" ]; then

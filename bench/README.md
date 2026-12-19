@@ -210,6 +210,10 @@ Each scenario runs in a **fresh temp directory** — no shared state between sce
 | s186 | `protect-changes-blocks-settings-path-variant` | Edit `.claude/skills/..//settings.json` → exit 2 (path normalised before matching) |
 | s187 | `protect-changes-blocks-commands-json` | Write `.claude/commands.json` → exit 2 (the gates' own commands) |
 | s188 | `protect-changes-allows-agent-handoff` | Write `.hook-state/agent-handoff.md` → exit 0 (handoff notes stay editable) |
+| s189 | `stop-gate-gives-up-after-retry-cap` | Same stop-gate block 3× while continuing → the 4th stop is let through with a systemMessage, once |
+| s190 | `stop-gate-new-turn-blocks-again` | After giving up, the next turn's first stop (`stop_hook_active` false) blocks again |
+| s191 | `stop-gate-retry-cap-off` | `CCK_STOP_RETRY_CAP=0` → no cap: every repeat blocks |
+| s192 | `test-first-gate-gives-up-after-retry-cap` | Strict test-first-gate: same block 3× while continuing → let through, handoff note written |
 
 ## Add a scenario
 
