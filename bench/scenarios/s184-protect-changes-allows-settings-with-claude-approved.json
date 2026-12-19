@@ -1,0 +1,16 @@
+{
+  "name": "s184-protect-changes-allows-settings-with-claude-approved",
+  "hook": ".claude/hooks/protect-changes.sh",
+  "env": {
+    "CLAUDE_APPROVED": "1"
+  },
+  "payload": {
+    "tool_name": "Edit",
+    "tool_input": {
+      "file_path": "{TMPROOT}/.claude/settings.json"
+    }
+  },
+  "expect": {
+    "exit_code": 0
+  }
+}

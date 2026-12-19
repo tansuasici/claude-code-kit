@@ -30,7 +30,7 @@ The kit includes a built-in `skill-extractor` skill at `.claude/skills/skill-ext
 
 An optional `UserPromptSubmit` hook reminds Claude to consider skill extraction at each prompt. It's **not enabled by default** (same as `auto-lint` and `auto-format`).
 
-To enable, add to `.claude/settings.json` under the `hooks` key:
+To enable, add to `.claude/settings.json` under the `hooks` key (an edit `protect-changes` blocks for Claude — see `agent_docs/hooks.md → Editing hooks and settings`):
 
 ```json
 "UserPromptSubmit": [

@@ -26,7 +26,7 @@ SessionStart fires with a `source`: `startup` / `resume` / `clear` for a fresh s
 | Hook | File | What it does |
 |------|------|-------------|
 | **protect-files** | `.claude/hooks/protect-files.sh` | Blocks edits to `.env`, credentials, private keys, lock files — and reads of the secret ones through `Read` and `Grep`. A `.pem`/`.key` file is readable only when its content is plainly public (a certificate or a public key, no private key); a file under `~/.ssh` or `~/.aws` is blocked only when it holds a private key or an AWS secret, so `*.pub`, `known_hosts` and `config` stay readable. `~/.gnupg`, and a Grep over a whole `~/.ssh`/`~/.aws`, stay blocked. Env templates (`.env.example`, `.template`, `.sample`, `.test`, `.dist`, `.defaults`, `.schema`, `.env.*.example`) are open to both. A Grep `glob` is judged by file name — literal names, `*.pem`-style extensions (blocked even where every match is a public cert), `.env*`, and every `{a,b}` expansion (a glob with more than 256 expansions is blocked); a negated glob is not judged, nor is a broader wildcard (`*`, `.*`) or a Grep over a whole directory with no such filter. A shell read is caught only as `cat .env*` by the `permissions.deny` list (`head .env` is not). **Secret protection.** |
-| **protect-changes** | `.claude/hooks/protect-changes.sh` | Blocks edits to dependency manifests, migrations, auth/security paths, and core build configs unless `CLAUDE_APPROVED=1`. **Architectural protection.** Enforces CLAUDE.md → Protected Changes. |
+| **protect-changes** | `.claude/hooks/protect-changes.sh` | Blocks edits to dependency manifests, migrations, auth/security paths, core build configs, and the files that configure the gates themselves unless `CLAUDE_APPROVED=1`. **Architectural protection.** Enforces CLAUDE.md → Protected Changes. The gate config is Claude Code's `.claude/hooks/**` and `.claude/settings*.json` (in the project and in `~/.claude`), plus `.claude/mcp-allowlist.txt`, `.claude/commands.json` and the recorded gate state in `.hook-state/` (`*.json`, `*.jsonl`, `*.tsv`, `quality-gate-*`; the handoff and journal `.md` files stay editable). Editing any of them could switch off every other gate. Claude Code prompts for writes under `.claude/` in default mode until the user allows `.claude` edits for the session; in auto mode its classifier decides and in `bypassPermissions` it allows them. This hook blocks Edit/Write/NotebookEdit to these files in every mode. The path is matched case-insensitively after `\` → `/`, `//` and `/./` are collapsed and `..` resolved, and through symlinks when the directory exists. A nested copy (`docs/.claude/settings.json`) is blocked too. Not covered: Bash writes (`sed -i`, `>`), `~/.claude.json`, a plugin's `hooks/hooks.json`. |
 | **branch-protect** | `.claude/hooks/branch-protect.sh` | Blocks direct push to `main`/`master` and force pushes |
 | **block-dangerous-commands** | `.claude/hooks/block-dangerous-commands.sh` | Blocks `rm -rf /`, `DROP TABLE` and commands that discard uncommitted work: `git reset --hard`, `git clean -fd`, `git checkout -- <path>` / `git checkout .` / `-f`, `git checkout <path>` (an argument that exists on disk, a glob or a `:/` pathspec), `git switch -f` / `--discard-changes`, `git restore <path>`, `git stash drop` / `clear`. Also blocks `gh pr merge` (and `gh api …/pulls/<n>/merge`): merging is the user's call. Global options (`git -C dir`, `-c k=v`, `-p`, `--work-tree dir`) don't hide a command. When the command only carries text (`git commit`, `gh pr create`/`comment`/`edit`, `echo`, `grep`), quoted text is ignored, so a message that mentions a command passes; a heredoc doesn't (use `-F <file>`). Elsewhere quotes are read as is, so `bash -c "…"`, `eval` and `ssh host "…"` are still judged. Allowed: switching or creating branches (`git checkout main`, `-b`, `git switch -c`), `--ours`/`--theirs`, `git restore --staged` (only unstages), `git stash` / `pop`. Limits: pattern-based, so a command built in a variable isn't caught; a branch named like an existing file or directory (`docs`, `api`) is treated as a path — use `git switch <branch>`; a bare path resolves from the session's cwd, so `cd src && git checkout app.ts` and `git -C <dir> checkout <file>` aren't caught. No bypass — the user runs a blocked command themselves. The reason goes to stderr, so Claude sees it. |
 | **conventional-commit** | `.claude/hooks/conventional-commit.sh` | Enforces conventional commit message format |
@@ -142,6 +142,8 @@ Some hooks block actions or completion. When they get in the way (broken test in
 
 Set per-session (`export CLAUDE_APPROVED=1`) or per-command (`CLAUDE_APPROVED=1 claude ...`). Never put these in committed config — they defeat the purpose.
 
+<a id="editing-gate-config"></a>**Editing hooks and settings.** Writing or changing a hook (your own under `.claude/hooks/project/`, or the kit's in the kit repo), a settings file, `mcp-allowlist.txt` or `commands.json` needs `CLAUDE_APPROVED=1` too, since `protect-changes` covers them. Start that session with it (`CLAUDE_APPROVED=1 claude`), or make the edit yourself. Claude can't set it for itself: a `settings.json → env` entry is one of the edits the block stops. This also applies to Claude Code's own settings helpers (the update-config and fewer-permission-prompts skills, the statusline setup), which write `settings.json` through Edit/Write. Note that `CLAUDE_APPROVED=1` lifts every `protect-changes` block for that session, dependencies and migrations included.
+
 ---
 
 ## How It Works
@@ -226,7 +228,7 @@ Remove or comment out its entry in `.claude/settings.json`.
 
 ### Enable optional hooks
 
-To enable auto-lint and auto-format, add to the `PostToolUse` section in `.claude/settings.json`:
+To enable auto-lint and auto-format, add to the `PostToolUse` section in `.claude/settings.json` (an edit `protect-changes` blocks for Claude — see [Editing hooks and settings](#editing-gate-config)):
 
 ```json
 {
@@ -240,7 +242,7 @@ To enable auto-lint and auto-format, add to the `PostToolUse` section in `.claud
 
 ### Enable notify-waiting (out-of-terminal "agent is waiting" ping)
 
-Enabled by default in the **strict** profile. To turn it on elsewhere, add a `Notification` section to `.claude/settings.json`:
+Enabled by default in the **strict** profile. To turn it on elsewhere, add a `Notification` section to `.claude/settings.json` (an edit `protect-changes` blocks for Claude — see [Editing hooks and settings](#editing-gate-config)):
 
 ```json
 "Notification": [
