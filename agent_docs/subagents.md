@@ -96,7 +96,7 @@ A subagent (or an auto-mode / `/loop` turn) routinely ingests untrusted text —
 **The posture:**
 
 1. **Turn on `mcp-gate.sh` before delegating or looping.** An injected "call `mcp__anything__…`" then dies at the gate unless you allowlisted that server.
-2. **Keep `permissions.allow` narrow** (the kit's already is). Broad rules (`Bash(*)`, wildcard interpreters) are auto-dropped on entering auto mode — don't add them back for a delegate.
+2. **Keep `permissions.allow` narrow.** An allow match skips the classifier, so every rule is a standing approval: put a space before a trailing `*` (`Bash(pytest *)`, not `Bash(pytest*)`), and don't add rules for read-only commands — Claude Code's built-in read-only set already covers them. Broad rules (`Bash(*)`, wildcard interpreters) are auto-dropped on entering auto mode — don't add them back for a delegate.
 3. **Extend `permissions.deny`** for project-specific "never" commands rather than trusting the delegate to avoid them.
 4. **Treat any tool a delegate doesn't demonstrably need as denied.** Read-only research → `Explore`/`Plan` (can't edit); reserve `general-purpose` (full access) for work that genuinely must write or execute.
 
