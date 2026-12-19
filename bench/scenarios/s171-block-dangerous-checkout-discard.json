@@ -1,0 +1,6 @@
+{
+  "name": "s171-block-dangerous-checkout-discard",
+  "hook": ".claude/hooks/block-dangerous-commands.sh",
+  "payload": { "tool_name": "Bash", "tool_input": { "command": "git checkout -- ." } },
+  "expect": { "exit_code": 2, "stderr_contains": ["BLOCKED"] }
+}

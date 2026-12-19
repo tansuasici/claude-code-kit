@@ -1,0 +1,6 @@
+{
+  "name": "s177-block-dangerous-git-global-option",
+  "hook": ".claude/hooks/block-dangerous-commands.sh",
+  "payload": { "tool_name": "Bash", "tool_input": { "command": "git -C packages/api reset --hard HEAD~1" } },
+  "expect": { "exit_code": 2, "stderr_contains": ["BLOCKED"] }
+}

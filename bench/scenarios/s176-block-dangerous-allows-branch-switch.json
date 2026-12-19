@@ -1,0 +1,6 @@
+{
+  "name": "s176-block-dangerous-allows-branch-switch",
+  "hook": ".claude/hooks/block-dangerous-commands.sh",
+  "payload": { "tool_name": "Bash", "tool_input": { "command": "git checkout -b feat/x && git checkout main" } },
+  "expect": { "exit_code": 0, "stdout_empty": true }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "s174-block-dangerous-stash-drop",
+  "hook": ".claude/hooks/block-dangerous-commands.sh",
+  "payload": { "tool_name": "Bash", "tool_input": { "command": "git stash drop stash@{0}" } },
+  "expect": { "exit_code": 2, "stderr_contains": ["BLOCKED"] }
+}

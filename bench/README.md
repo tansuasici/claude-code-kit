@@ -192,6 +192,16 @@ Each scenario runs in a **fresh temp directory** — no shared state between sce
 | s168 | `protect-files-blocks-relative-ssh-edit` | Edit of relative `.ssh/config` → exit 2 *(regression: the directory check needed a leading slash)* |
 | s169 | `protect-files-blocks-raw-key-read` | Read of a `.key` with no PEM armor (Rails `master.key`) → exit 2 |
 | s170 | `protect-files-blocks-grep-nested-brace-glob` | Grep with glob `{src,lib}/{.env,x}` → exit 2 (every brace group is expanded) |
+| s171 | `block-dangerous-checkout-discard` | `git checkout -- .` → exit 2 (discards uncommitted changes) |
+| s172 | `block-dangerous-restore-file` | `git restore src/app.ts` → exit 2 (overwrites the working-tree file) |
+| s173 | `block-dangerous-allows-restore-staged` | `git restore --staged src/app.ts` → exit 0 (only unstages) |
+| s174 | `block-dangerous-stash-drop` | `git stash drop stash@{0}` → exit 2 (deletes stashed work) |
+| s175 | `block-dangerous-gh-pr-merge` | `gh pr merge 42 --squash` → exit 2 (merging is the user's call) |
+| s176 | `block-dangerous-allows-branch-switch` | `git checkout -b feat/x && git checkout main` → exit 0 (switching branches is allowed) |
+| s177 | `block-dangerous-git-global-option` | `git -C packages/api reset --hard` → exit 2 (a global option before the subcommand doesn't hide it) |
+| s178 | `block-dangerous-checkout-bare-path` | `git checkout src/app.ts` with the file on disk → exit 2 (a path, not a branch) |
+| s179 | `block-dangerous-allows-quoted-mention` | `git commit -m "… git checkout -- . …"` → exit 0 (a quoted mention isn't a run) |
+| s180 | `block-dangerous-switch-discard-changes` | `git switch --discard-changes main` → exit 2 (same effect as checkout -f) |
 
 ## Add a scenario
 

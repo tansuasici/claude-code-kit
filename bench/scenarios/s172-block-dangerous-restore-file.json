@@ -1,0 +1,6 @@
+{
+  "name": "s172-block-dangerous-restore-file",
+  "hook": ".claude/hooks/block-dangerous-commands.sh",
+  "payload": { "tool_name": "Bash", "tool_input": { "command": "git restore src/app.ts" } },
+  "expect": { "exit_code": 2, "stderr_contains": ["BLOCKED"] }
+}
