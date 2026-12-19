@@ -378,7 +378,7 @@ import os, sys
 
 dest = sys.argv[1]
 WALK = ["agent_docs", "tasks", "scripts", ".claude/hooks", ".claude/agents", ".claude/skills", ".claude/extensions"]
-ONLY = ["CLAUDE.md", "CODEBASE_MAP.md", "CLAUDE.project.md", "WIKI.md", "ARTIFACTS.md", ".claude",
+ONLY = ["CLAUDE.md", "CODEBASE_MAP.md", "CLAUDE.project.md", "REVIEW.md", "WIKI.md", "ARTIFACTS.md", ".claude",
         ".claude/settings.json", ".claude/mcp-allowlist.txt.example", ".claude/commands.json.example",
         "wiki", "wiki/index.md", "wiki/log.md", "artifacts", "artifacts/index.html", "artifacts/design-system.html"]
 for rel in ONLY + WALK:
@@ -446,7 +446,7 @@ run_diff() {
   # The copy dereferences symlinks (-L): a linked path arrives as a real copy of
   # its target, so the scratch upgrade can't write through a link into the
   # project or anywhere else.
-  for p in CLAUDE.md CODEBASE_MAP.md CLAUDE.project.md VERSION .kit-manifest .kit-baseline WIKI.md ARTIFACTS.md \
+  for p in CLAUDE.md CODEBASE_MAP.md CLAUDE.project.md REVIEW.md VERSION .kit-manifest .kit-baseline WIKI.md ARTIFACTS.md \
            agent_docs tasks scripts \
            package.json go.mod Cargo.toml manage.py requirements.txt pyproject.toml Pipfile setup.py global.json; do
     if [ -e "$DEST/$p" ]; then
@@ -1290,6 +1290,19 @@ if [ "$PROFILE" != "minimal" ]; then
       local_name=$(basename "$f")
       is_project_overlay "$local_name" || manifest_add "agent_docs/$local_name"
     done
+  fi
+
+  # REVIEW.md — what the reviewers (Claude Code's /code-review and Code Review,
+  # the kit's code-reviewer and /review-pipeline) should care about. Seeded once,
+  # also on --upgrade; the project owns it after that.
+  if [ ! -f "$DEST/REVIEW.md" ]; then
+    if [ -f "$CLONE_DIR/scaffold/REVIEW.md" ]; then
+      cp "$CLONE_DIR/scaffold/REVIEW.md" "$DEST/REVIEW.md"
+      note_added "$DEST/REVIEW.md"
+      ok "Created REVIEW.md — reviewers read it now: fill in the [brackets], or delete it (re-created only while missing)"
+    fi
+  else
+    info "Kept REVIEW.md"
   fi
 
   # Create agent_docs/project/ overlay directory

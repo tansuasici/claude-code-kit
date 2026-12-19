@@ -66,6 +66,7 @@ if ! ( cd "$TMP" && bash "$KIT_ROOT/install.sh" --local "$KIT_ROOT" >"$TMP/.inst
 fi
 assert_file "$TMP/CLAUDE.md"
 assert_file "$TMP/CODEBASE_MAP.md"
+assert_file "$TMP/REVIEW.md"
 assert_file "$TMP/.claude/settings.json"
 assert_file "$TMP/.kit-manifest"
 HOOKS=$(find "$TMP/.claude/hooks" -maxdepth 1 -name '*.sh' 2>/dev/null | wc -l | tr -d ' ')
@@ -379,6 +380,8 @@ echo '# my local tweak' >> "$TMP/$H3"
 set_baseline "$TMP" "$H3" "$(hash_of "$TMP/package.json")"  # the kit last shipped something else here
 echo '- [ ] my own task' >> "$TMP/tasks/todo.md"
 echo '## My module' >> "$TMP/CODEBASE_MAP.md"
+echo '- Payments: check idempotency keys.' >> "$TMP/REVIEW.md"
+cp "$TMP/REVIEW.md" "$TMP/.review.before"
 cp "$TMP/tasks/todo.md" "$TMP/.todo.before"
 cp "$TMP/CODEBASE_MAP.md" "$TMP/.map.before"
 if ( cd "$TMP" && bash "$KIT_ROOT/install.sh" --local "$KIT_ROOT" --upgrade >"$TMP/.upgrade2.log" 2>&1 ); then
@@ -394,6 +397,7 @@ grep -q 'my local tweak' "$TMP/$H3" && pass "conflicting hook kept" || fail "loc
 cmp -s "$KIT_ROOT/$H3" "$TMP/$H3.kit-new" && pass "conflict: kit version saved as .kit-new" || fail "conflict: no .kit-new for $H3"
 cmp -s "$TMP/.todo.before" "$TMP/tasks/todo.md" && pass "tasks/todo.md untouched" || fail "upgrade modified tasks/todo.md"
 cmp -s "$TMP/.map.before" "$TMP/CODEBASE_MAP.md" && pass "CODEBASE_MAP.md untouched" || fail "upgrade modified CODEBASE_MAP.md"
+cmp -s "$TMP/.review.before" "$TMP/REVIEW.md" && pass "REVIEW.md untouched" || fail "upgrade modified REVIEW.md"
 cmp -s "$KIT_ROOT/examples/node-api/CLAUDE.md" "$TMP/CLAUDE.md" \
   && pass "CLAUDE.md still on its node-api template" || fail "CLAUDE.md drifted off its node-api template"
 assert_absent "$TMP/.kit-backup"  # every file had a baseline entry — nothing needed a backup
@@ -500,6 +504,8 @@ assert_absent "$TMP/.kit-baseline"
 assert_absent "$TMP/.claude"
 # the user's own file must survive
 assert_file "$TMP/package.json"
+# REVIEW.md is never removed (Claude Code's own reviewers read it)
+assert_file "$TMP/REVIEW.md"
 
 # --- strict profile: install path is otherwise never exercised (TAN-4689) -----
 echo "== strict profile install =="

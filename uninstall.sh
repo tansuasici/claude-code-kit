@@ -128,6 +128,9 @@ fi
 PROJECT_FILES=()
 [ -f "$DEST/CLAUDE.project.md" ] && PROJECT_FILES+=("CLAUDE.project.md")
 [ -d "$DEST/agent_docs/project" ] && PROJECT_FILES+=("agent_docs/project/")
+# REVIEW.md is never removed: Claude Code's own reviewers read it, and a project
+# can have one without the kit (install keeps an existing one).
+[ -f "$DEST/REVIEW.md" ] && echo "  Leaving REVIEW.md in place (Claude Code's reviewers read it; delete it yourself if you don't want it)."
 [ -d "$DEST/.claude/hooks/project" ] && PROJECT_FILES+=(".claude/hooks/project/")
 
 if [ "$KEEP_PROJECT" = true ]; then

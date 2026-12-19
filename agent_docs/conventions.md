@@ -263,3 +263,20 @@ When reviewing or preparing code for review:
 - Prefer readability over cleverness
 - Prefer explicit over implicit
 - Prefer boring, proven patterns over novel approaches
+
+### REVIEW.md
+
+`REVIEW.md` at the repo root tells reviewers what matters in this project. Claude Code's `/code-review` and Code Review read it on their own; the kit's `code-reviewer` agent and `/review-pipeline` read it too. The kit seeds a template once (and again only if the file is missing); replace its brackets — the worst bug this project can have, and what went wrong before in its risky areas — or delete it.
+
+- **Evidence:** every claim about behavior cites a file and line.
+- **Skip what CI checks:** lockfiles, generated code, anything a job already enforces.
+- **At most five nits.** A person can let a nit go; an agent asked to address review comments fixes every one, and each fix is a new commit that gets reviewed again. Capping nits is what keeps a reviewer and a fixer from going round in circles. The kit's reviewers cap style, naming and wording findings at five unless `REVIEW.md` says otherwise, re-review only what changed since the last round, and keep unresolved serious findings open instead of dropping them.
+
+Severity names differ by reviewer; they line up like this:
+
+| REVIEW.md | `code-reviewer` | `/review-pipeline` |
+|---|---|---|
+| Important | CRITICAL / MAJOR | critical / major |
+| Nit | NIT | minor (style, naming, wording) |
+
+**Which copy counts.** The reviewers read `REVIEW.md` from the default branch as it is on the remote, so a PR can't relax its own review — and a local edit you haven't pushed and merged isn't used yet. Without a remote copy the kit's reviewers fall back to the working tree and say so. List `REVIEW.md` in `CODEOWNERS`, and protect the default branch: Code Review applies the lines that make it more lenient, such as the nit cap, only on a protected branch. Claude's review comments don't stop a merge on their own; if they must be answered, turn on "require conversation resolution" for the branch.
