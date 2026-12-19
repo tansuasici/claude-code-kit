@@ -73,6 +73,9 @@ if [ "$SOURCE" != "compact" ]; then
   # and is pruned the same way. Its epoch is field 5 (session, test, source,
   # status, epoch, detail).
   gate_lines_prune "$STATE_DIR/test-run-log.tsv" 5 7 2>/dev/null || true
+  # The Stop gates' retry counts (lib/stop-retry.sh): one line per gate and
+  # session, epoch in field 5.
+  gate_lines_prune "$STATE_DIR/stop-retries.tsv" 5 7 2>/dev/null || true
   # A summary written before per-file state carries no session_id, so stop-gate
   # resolves it to "-" — every session's — and a project upgrading from an older
   # kit has its first stop blocked before it has made a single edit. The summary

@@ -1,0 +1,77 @@
+{
+  "name": "s192-test-first-gate-gives-up-after-retry-cap",
+  "setup_files": {
+    "package.json": "{\"name\": \"demo\"}\n",
+    "src/calc.ts": "export function add(a, b) {\n  return a + b;\n}\n",
+    ".hook-state/test-first-pending.tsv": "sess-a\t{TMPROOT}/src/calc.ts\t1700000000\n"
+  },
+  "env": {
+    "CCK_TEST_FIRST": "strict"
+  },
+  "steps": [
+    {
+      "hook": ".claude/hooks/test-first-gate.sh",
+      "payload": {
+        "session_id": "sess-a",
+        "cwd": "{TMPROOT}",
+        "stop_hook_active": false
+      },
+      "expect": {
+        "exit_code": 2,
+        "stderr_contains": [
+          "BLOCKED"
+        ]
+      }
+    },
+    {
+      "hook": ".claude/hooks/test-first-gate.sh",
+      "payload": {
+        "session_id": "sess-a",
+        "cwd": "{TMPROOT}",
+        "stop_hook_active": true
+      },
+      "expect": {
+        "exit_code": 2,
+        "stderr_contains": [
+          "BLOCKED"
+        ]
+      }
+    },
+    {
+      "hook": ".claude/hooks/test-first-gate.sh",
+      "payload": {
+        "session_id": "sess-a",
+        "cwd": "{TMPROOT}",
+        "stop_hook_active": true
+      },
+      "expect": {
+        "exit_code": 2,
+        "stderr_contains": [
+          "BLOCKED"
+        ]
+      }
+    },
+    {
+      "hook": ".claude/hooks/test-first-gate.sh",
+      "payload": {
+        "session_id": "sess-a",
+        "cwd": "{TMPROOT}",
+        "stop_hook_active": true
+      },
+      "expect": {
+        "exit_code": 0,
+        "stdout_contains": [
+          "systemMessage",
+          "stopped blocking",
+          "NOT passed or verified"
+        ],
+        "file_contains": [
+          {
+            "file": "tasks/handoff-sess-a.md",
+            "substr": "test-first-gate stopped blocking"
+          }
+        ]
+      }
+    }
+  ]
+}
