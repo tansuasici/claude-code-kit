@@ -1,0 +1,13 @@
+{
+  "name": "s188-protect-changes-allows-agent-handoff",
+  "hook": ".claude/hooks/protect-changes.sh",
+  "payload": {
+    "tool_name": "Write",
+    "tool_input": {
+      "file_path": "{TMPROOT}/.hook-state/agent-handoff.md"
+    }
+  },
+  "expect": {
+    "exit_code": 0
+  }
+}

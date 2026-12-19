@@ -1,0 +1,16 @@
+{
+  "name": "s186-protect-changes-blocks-settings-path-variant",
+  "hook": ".claude/hooks/protect-changes.sh",
+  "payload": {
+    "tool_name": "Edit",
+    "tool_input": {
+      "file_path": "{TMPROOT}/.claude/skills/..//settings.json"
+    }
+  },
+  "expect": {
+    "exit_code": 2,
+    "stderr_contains": [
+      "BLOCKED"
+    ]
+  }
+}

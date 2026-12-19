@@ -1,0 +1,13 @@
+{
+  "name": "s185-protect-changes-allows-claude-agents",
+  "hook": ".claude/hooks/protect-changes.sh",
+  "payload": {
+    "tool_name": "Edit",
+    "tool_input": {
+      "file_path": "{TMPROOT}/.claude/agents/reviewer.md"
+    }
+  },
+  "expect": {
+    "exit_code": 0
+  }
+}

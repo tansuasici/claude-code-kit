@@ -202,6 +202,14 @@ Each scenario runs in a **fresh temp directory** — no shared state between sce
 | s178 | `block-dangerous-checkout-bare-path` | `git checkout src/app.ts` with the file on disk → exit 2 (a path, not a branch) |
 | s179 | `block-dangerous-allows-quoted-mention` | `git commit -m "… git checkout -- . …"` → exit 0 (a quoted mention isn't a run) |
 | s180 | `block-dangerous-switch-discard-changes` | `git switch --discard-changes main` → exit 2 (same effect as checkout -f) |
+| s181 | `protect-changes-blocks-settings-json` | Edit `.claude/settings.json` → exit 2 (Claude Code config) |
+| s182 | `protect-changes-blocks-hook-script` | Write `.claude/hooks/project/my-gate.sh` → exit 2 (hook script) |
+| s183 | `protect-changes-blocks-user-settings-mixed-case` | Edit `~/.Claude/Settings.Local.json` → exit 2 (user settings, any case) |
+| s184 | `protect-changes-allows-settings-with-claude-approved` | Edit `.claude/settings.json` with `CLAUDE_APPROVED=1` → exit 0 |
+| s185 | `protect-changes-allows-claude-agents` | Edit `.claude/agents/reviewer.md` → exit 0 (not a hook or settings file) |
+| s186 | `protect-changes-blocks-settings-path-variant` | Edit `.claude/skills/..//settings.json` → exit 2 (path normalised before matching) |
+| s187 | `protect-changes-blocks-commands-json` | Write `.claude/commands.json` → exit 2 (the gates' own commands) |
+| s188 | `protect-changes-allows-agent-handoff` | Write `.hook-state/agent-handoff.md` → exit 0 (handoff notes stay editable) |
 
 ## Add a scenario
 
