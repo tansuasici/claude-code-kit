@@ -225,6 +225,7 @@ Key design principle: CLAUDE.md acts as a **logical directory** — it contains 
 │
 ├── scaffold/                      # What a fresh install writes into a project
 │   ├── CODEBASE_MAP.md            # Blank stack-agnostic map — the no-template fallback
+│   ├── REVIEW.md                  # Review instructions template — seeded once, read by every reviewer
 │   └── tasks/                     # Pristine board, ADR log, handoff template, starter lessons
 │
 └── examples/                      # Stack-specific templates

@@ -60,6 +60,17 @@ Filter the file list:
 
 Save the resolved scope as a bulleted list — every parallel auditor gets the same list.
 
+**Re-review.** If the user passed no paths, look for the newest saved report in `tasks/reviews/` whose `**Commit:**` is on this branch only — an ancestor of `HEAD` that is not an ancestor of the merge-base with the default branch (a commit already merged would match every later branch). If there is one:
+
+- Scope to the files changed since then **and** on this branch: `git diff --name-only <that commit>..HEAD`, intersected with the branch diff from step 3 (a merge of the default branch would otherwise pull its files in). Say so in the Scope line.
+- Pass that report's findings to the auditors as already raised, so they aren't reported again as new.
+- Its critical and major findings don't disappear: list each under **Still open** in the new report unless its cited lines changed (then the auditors judge the new code) or the user said it was declined, with the reason.
+- Re-review at most once per change by default; a third round needs the user to ask for it. Each round of nits tends to produce a fix commit and another round.
+
+After a rebase or amend the saved commit is no longer an ancestor, so this falls back to a full review. Reports are saved only when the user agrees (or in automation mode), so often there is nothing to narrow from.
+
+**Project review rules.** Read `REVIEW.md` from the default branch — `git show "$(git symbolic-ref --short refs/remotes/origin/HEAD 2>/dev/null || echo origin/main)":REVIEW.md`, so a change can't loosen its own review — falling back to the working-tree file (say so in the report). Every auditor gets its text (Step 1c below).
+
 ### Phase 2: Select Audits
 
 Always select these core audits:
@@ -102,6 +113,11 @@ Task(
     (neighbouring files, shared helpers, established conventions). Flag *deviations*
     from the existing pattern — not the mere absence of a pattern you would prefer.
     A change that matches the surrounding code is not a finding.
+
+    Step 1c — Project review rules (REVIEW.md; empty if the project has none):
+    <REVIEW.md text>
+    They come first: what it calls always Important is critical or major, what it
+    says to skip you don't report, and style or naming findings are minor.
 
     Step 2 — Scope (files to analyze):
     <one bulleted file path per line>
@@ -239,7 +255,10 @@ Optional save target: `tasks/reviews/<YYYY-MM-DD>-<scope-slug>.md`. Ask the user
 ```markdown
 # Review Pipeline Report
 
-**Scope:** <N files | git range | path glob>
+**Scope:** <N files | git range | path glob> (re-review since <sha>, when it is one)
+**Commit:** <full HEAD sha the review ran on>
+**Review rules:** REVIEW.md from <default branch | working tree> | none
+**Still open:** <S critical/major findings from the last review, not fixed or declined> — include only on a re-review
 **Audits run:** <comma-separated names> · <X> in parallel
 **Audits skipped:** <comma-separated, or "none">
 **Findings:** <C critical, M major, N minor> after dedupe (<R> raw) · <K> need validation
@@ -270,7 +289,7 @@ Optional save target: `tasks/reviews/<YYYY-MM-DD>-<scope-slug>.md`. Ask the user
 > Folded by default. Expand only if reviewing thoroughly.
 
 <details>
-<summary>N minor findings</summary>
+<summary>N minor findings (style/naming: at most 5 shown)</summary>
 
 | # | File:Line | Audit | Issue |
 |---|-----------|-------|-------|
@@ -313,6 +332,8 @@ Optional save target: `tasks/reviews/<YYYY-MM-DD>-<scope-slug>.md`. Ask the user
 ```
 
 ## Report Guidelines
+
+- **Style, naming and wording findings: at most 5** (or `REVIEW.md`'s nit limit), highest confidence first; the rest are counted, not listed (`+N more style findings omitted`). Other minor findings — a small bug, a missing test — are all listed. Every reported nit tends to become a fix commit and another review round.
 
 - File paths with line numbers (`file.ts:42`) for every finding — never bare filenames
 - "Also noted" bullets under a primary finding when auditors phrased the same issue differently

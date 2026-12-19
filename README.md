@@ -47,7 +47,7 @@ Or as a [Claude Code plugin](https://code.claude.com/docs/en/plugins):
 | **npx / curl** | Full kit — CLAUDE.md, agent_docs, all skills, all hooks, agents, scripts, examples | Default. Best when you want the comprehensive discipline layer in your repo. |
 | **Plugin marketplace** | Kit as a Claude Code plugin (skills, agents and hooks; commands namespaced under `/code-kit:*`) | Lightweight discovery path; sits alongside other plugins. Does not seed `CLAUDE.md` / `CODEBASE_MAP.md` into your repo. |
 
-Then fill in `CODEBASE_MAP.md` with your project's details and start a Claude Code session.
+Then fill in `CODEBASE_MAP.md` with your project's details, fill in the brackets in `REVIEW.md` (what a failure means in this project — Claude Code's reviewers read it; delete it if you don't want one, and the kit re-creates it only while it is missing), and start a Claude Code session.
 
 > **Maintainers:** see [`RELEASING.md`](./RELEASING.md) for the release flow (npm token setup, 2FA mode requirement, EOTP recovery).
 
@@ -75,7 +75,7 @@ curl -fsSL https://raw.githubusercontent.com/tansuasici/claude-code-kit/main/uni
 |------|-------------|
 | `--dry-run` | Show what would be removed without deleting |
 | `--keep-tasks` | Preserve `tasks/` directory (lessons, decisions, handoffs) |
-| `--keep-project` | Preserve project overlay files (`CLAUDE.project.md`, `agent_docs/project/`, etc.) |
+| `--keep-project` | Preserve project overlay files (`CLAUDE.project.md`, `REVIEW.md`, `agent_docs/project/`, etc.) |
 | `--force` | Remove without confirmation |
 
 Examples:
@@ -129,7 +129,7 @@ npx @tansuasici/claude-code-kit --version         # Show version
 
 ```bash
 git clone --depth 1 https://github.com/tansuasici/claude-code-kit.git /tmp/cck
-cp /tmp/cck/CLAUDE.md /tmp/cck/CLAUDE.project.md /tmp/cck/scaffold/CODEBASE_MAP.md .
+cp /tmp/cck/CLAUDE.md /tmp/cck/CLAUDE.project.md /tmp/cck/scaffold/CODEBASE_MAP.md /tmp/cck/scaffold/REVIEW.md .
 cp -r /tmp/cck/agent_docs /tmp/cck/scaffold/tasks /tmp/cck/scripts /tmp/cck/.claude .
 rm -rf /tmp/cck
 ```
