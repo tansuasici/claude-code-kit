@@ -77,6 +77,28 @@ For high-stakes reviews (security, data integrity, production bugs), use multipl
 
 ---
 
+## Handing Over Longer Work
+
+For a task that will run a while, spell out the outcome and leave the route open. `workflow.md → Goal-Driven Task Reframing` covers turning a request into a checkable goal; these are the parts around it:
+
+- **Fix decisions, not steps.** Name what is already decided (library, API shape, files off limits) and how the result will be judged. A step-by-step procedure is worth writing only when the order itself matters.
+- **Ask for the plan in a sentence or two first**, then a short update at each major point. A wrong direction shows up while it is still cheap.
+- **A time hint needs a done-condition.** "Aim for about 30 minutes" keeps a task from sprawling, but on its own it can also end the task early. Add "if you run out of time, list what is unfinished".
+- **Give it the source, then ask what doesn't add up.** With a mockup, a spec and existing code in hand: "Before you start, list where these contradict each other."
+
+### Review Rounds
+
+A first draft improves most when someone who didn't write it reads it:
+
+1. Give the draft and the acceptance criteria to a **fresh** subagent, without your reasoning. Ask for specific problems, not a verdict.
+2. Fix the ones that hold up (`subagents.md → When Agents Disagree`).
+3. **Cap the rounds up front** — two is usually plenty. Without a cap, each round finds something smaller to change.
+4. End with what is still weak and what couldn't be checked, instead of "done".
+
+`/review-pipeline` does this for a code diff and has its own cap; use this for plans, docs and designs.
+
+---
+
 ## Working WITH Sycophancy
 
 Sycophancy isn't always a problem — you can leverage it deliberately:
@@ -85,6 +107,7 @@ Sycophancy isn't always a problem — you can leverage it deliberately:
 Tell the agent it will be rewarded for thoroughness:
 - "Search exhaustively. Every edge case you find is valuable."
 - The agent will be hyper-thorough, which is exactly what you want for exploration.
+- Keep it to exploration. On a model that already checks its own work, the same wording on an implementation task buys repeated test runs, not better code.
 
 ### Strict Compliance
 Tell the agent there are consequences for deviation:

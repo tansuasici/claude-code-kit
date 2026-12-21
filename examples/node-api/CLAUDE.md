@@ -90,6 +90,8 @@ Stop and request approval before:
 4. Smoke test: `curl` the endpoint, verify response
 5. Optional before merge: `/review-pipeline` for multi-lens audit over the PR diff
 
+**How much is enough.** A green result stands until something it covers changes — an edit, a rebase or merge, a dependency update — so don't re-run it for reassurance. While working, check what you changed; run the full suite at the end. Go further where one pass proves little: flaky or hard-to-reproduce bugs, migrations, anything under Protected Changes. This limits repeats only. A required step above, a refactor's baseline run, and any run a skill, a reviewer or the user asks for are steps, not repeats.
+
 ---
 
 ## Self-Improvement Loop

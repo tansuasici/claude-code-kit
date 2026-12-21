@@ -50,10 +50,12 @@ If something goes sideways mid-task: STOP, re-read the original goal, re-plan.
 ## Model Selection
 Match the model to the phase, not the project. Two roles:
 
-- **Planner** — heavy reasoning, architecture decisions, debug. Use the most capable model available. Reach for it when authoring `tasks/todo.md`, drafting ADRs in `tasks/decisions.md`, running `/deepening-review` / `/interface-design`, and any task where reasoning quality matters more than throughput. _(Currently: Opus.)_
-- **Implementer** — file edits, test writing, routine verification. Use the fastest workhorse model — the Implement phase of the lifecycle, running the verification gate, and most edits. _(Currently: Sonnet.)_
+- **Planner** — heavy reasoning, architecture decisions, debug. Use the most capable model available. Reach for it when authoring `tasks/todo.md`, drafting ADRs in `tasks/decisions.md`, running `/deepening-review` / `/interface-design`, and any task where reasoning quality matters more than throughput. _(Currently: Opus, or Fable when leading many agents or working unattended for days.)_
+- **Implementer** — file edits, test writing, routine verification. Use a fast workhorse model — the Implement phase of the lifecycle, running the verification gate, and most edits. _(Currently: Sonnet, or Opus at its default effort.)_
 
-Default to Implementer. Switch to Planner for the Plan phase of any non-trivial task, then back. Long Planner sessions waste budget; long Implementer sessions miss architectural mistakes. Names of specific models age fast; the role mapping does not.
+Default to Implementer. Switch to Planner for the Plan phase of any non-trivial task, then back. Long Planner sessions waste budget; long Implementer sessions miss architectural mistakes. When one model fills both roles, keep the split: finish the plan before the first edit. Names of specific models age fast; the role mapping does not.
+
+**Effort** (`/effort`): start at the model's default, lower it for work you can check at a glance, raise it when a real attempt fell short. Levels don't carry over between models, so re-tune when the model changes.
 
 ---
 
@@ -79,6 +81,7 @@ Asking the model to do deterministic work burns tokens _and_ introduces non-dete
 - State every assumption explicitly before acting on it
 - If 2+ valid approaches exist with real tradeoffs: present them, don't decide silently
 - **Running autonomously (auto mode / `/loop`): escalate, don't stall and don't silently guess.** At the hard judgment points a hook can't catch — irreversible ops outside the guardrails, ambiguous requirements, scope growth, N failed tries — stop and ask. See `agent_docs/auto-mode.md → When to stop and ask`.
+- **Another agent's objection is a claim, not a verdict.** Check it against the code, then change course or carry on, and tell the user which. Hook blocks, permission denials and the user's instructions are not objections: never argue past those. See `agent_docs/subagents.md → When Agents Disagree`.
 
 ---
 
@@ -104,6 +107,8 @@ Every task must pass before marking complete:
 3. Tests
 4. Smoke test (verify real behavior — call endpoint, open page, run CLI)
 5. **Quantify silent failures.** If the task processes N items, report `(processed / failed / skipped) with reasons` — never report "complete" while a subset was silently skipped. A green-looking task with 14% silently-dropped records is the worst failure mode, because the surface looks correct.
+
+**How much is enough.** A green result stands until something it covers changes — an edit, a rebase or merge, a dependency update — so don't re-run it for reassurance. While working, check what you changed; run the full suite at the end. Go further where one pass proves little: flaky or hard-to-reproduce bugs, migrations, anything under Protected Changes. This limits repeats only. A required step above, a refactor's baseline run, and any run a skill, a reviewer or the user asks for are steps, not repeats.
 
 Ask yourself: _"Would a staff engineer approve this?"_
 
