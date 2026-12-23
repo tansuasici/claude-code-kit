@@ -68,11 +68,13 @@ PUSHES=$(split_commands "$COMMAND" | grep -E "${GIT_PUSH}" || true)
 
 block_protected() {
   bump_branch_block
-  echo "$1"
-  echo ""
-  echo "Create a feature branch and open a PR instead:"
-  echo "  git checkout -b feat/your-feature"
-  echo "  git push -u origin feat/your-feature"
+  {
+    echo "$1"
+    echo ""
+    echo "Create a feature branch and open a PR instead:"
+    echo "  git checkout -b feat/your-feature"
+    echo "  git push -u origin feat/your-feature"
+  } >&2
   exit 2
 }
 
@@ -83,11 +85,13 @@ while IFS= read -r PUSH; do
     : # Allow --force-with-lease (only overwrites if remote matches expectations)
   elif grep -qE "${GIT_PUSH}\s+.*--force|${GIT_PUSH}\s+.*-f\b" <<< "$PUSH"; then
     bump_branch_block
-    echo "BLOCKED: Force push detected"
-    echo ""
-    echo "Force pushing can overwrite remote history."
-    echo "Consider using --force-with-lease for a safer alternative,"
-    echo "or get explicit approval from the user before force pushing."
+    {
+      echo "BLOCKED: Force push detected"
+      echo ""
+      echo "Force pushing can overwrite remote history."
+      echo "Consider using --force-with-lease for a safer alternative,"
+      echo "or get explicit approval from the user before force pushing."
+    } >&2
     exit 2
   fi
 

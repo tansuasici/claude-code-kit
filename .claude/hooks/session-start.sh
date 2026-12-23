@@ -21,7 +21,7 @@
 #     Claude Code's purpose-built channel for it — unlike PreCompact/PostCompact,
 #     its additionalContext actually reaches the model.
 #
-# Output: JSON with `additionalContext` (Claude Code injects it before the next
+# Output: SessionStart additionalContext (Claude Code injects it before the next
 # turn). Reads stdin but requires no payload. Always exits 0.
 #
 
@@ -230,6 +230,15 @@ if [ "$SOURCE" = "compact" ]; then
   JOURNAL="$STATE_DIR/session-journal.md"
   if [ -f "$JOURNAL" ] && [ -s "$JOURNAL" ]; then
     JOURNAL_TAIL=$(tail -n 60 "$JOURNAL" 2>/dev/null || true)
+    # Claude Code replaces hook context over 10,000 characters with a short
+    # preview, which would drop most anchors. Keep the journal's newest part.
+    if [ "${#JOURNAL_TAIL}" -gt 6000 ]; then
+      JOURNAL_CUT=$(printf '%s' "$JOURNAL_TAIL" | LC_ALL=C tail -c 6000)
+      # Drop the partial first line, unless it is the only one.
+      case "$JOURNAL_CUT" in *$'\n'*) JOURNAL_CUT="${JOURNAL_CUT#*$'\n'}" ;; esac
+      JOURNAL_TAIL="(older notes cut; the full journal is in that file)
+$JOURNAL_CUT"
+    fi
     if [ -n "$JOURNAL_TAIL" ]; then
       append_line ""
       append_line "Session journal (.hook-state/session-journal.md) — pre-compaction notes:"
@@ -283,21 +292,6 @@ if [ "$SOURCE" != "compact" ] && [ "${NONEMPTY:-0}" -lt 3 ]; then
   exit 0
 fi
 
-# Emit JSON. Prefer python3 for safe escaping; fall back to jq; last resort: best-effort bash.
-if command -v python3 &>/dev/null; then
-  printf '%s' "$CONTEXT" | python3 -c 'import json,sys; print(json.dumps({"additionalContext": sys.stdin.read()}))'
-elif command -v jq &>/dev/null; then
-  printf '%s' "$CONTEXT" | jq -Rs '{additionalContext: .}'
-else
-  # No python3/jq: strip C0 control chars except tab/newline, escape backslash,
-  # double-quote, and tab, then convert newlines to \n. Keeps the fallback's JSON
-  # valid even when restored journal/todo/contract content carries tabs.
-  TAB=$(printf '\t')
-  ESCAPED=$(printf '%s' "$CONTEXT" \
-    | LC_ALL=C tr -d '\000-\010\013-\037' \
-    | sed 's/\\/\\\\/g; s/"/\\"/g; s/'"$TAB"'/\\t/g' \
-    | awk 'BEGIN{ORS=""} {print; printf "\\n"}')
-  printf '{"additionalContext":"%s"}\n' "$ESCAPED"
-fi
+emit_context SessionStart "$CONTEXT"
 
 exit 0

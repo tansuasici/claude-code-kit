@@ -167,7 +167,7 @@ if [ "$BLOCKED" = false ]; then
         BLOCKED=true
         REASON="build config — core architecture change, requires plan and approval"
       else
-        echo "protect-changes: heads-up — '$FILE_PATH' is a build config. Treat structural changes (toolchain, build target, module system) as a Protected Change per CLAUDE.md. Set CCK_PROTECT_BUILD_CONFIGS=1 (strict profile) to enforce a hard stop." >&2
+        emit_context PreToolUse "protect-changes: heads-up — '$FILE_PATH' is a build config. Treat structural changes (toolchain, build target, module system) as a Protected Change per CLAUDE.md. Set CCK_PROTECT_BUILD_CONFIGS=1 (strict profile) to enforce a hard stop."
       fi
       ;;
   esac

@@ -5,5 +5,5 @@
     ".hook-state/loop-detect-session.log": "src/foo.ts\nsrc/foo.ts\nsrc/foo.ts\nsrc/foo.ts\nsrc/foo.ts\n"
   },
   "payload": { "tool_name": "Edit", "tool_input": { "file_path": "src/foo.ts" } },
-  "expect": { "exit_code": 2, "stdout_contains": ["BLOCKED"] }
+  "expect": { "exit_code": 2, "stderr_contains": ["BLOCKED"] }
 }

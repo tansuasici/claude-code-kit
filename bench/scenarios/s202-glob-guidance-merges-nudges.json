@@ -1,0 +1,19 @@
+{
+  "name": "s202-glob-guidance-merges-nudges",
+  "hook": ".claude/hooks/glob-guidance.sh",
+  "payload": {
+    "tool_name": "Edit",
+    "tool_input": {
+      "file_path": "{TMPROOT}/db/migrations/test_users.py"
+    }
+  },
+  "expect": {
+    "exit_code": 0,
+    "stdout_contains": [
+      "additionalContext",
+      "Test file",
+      "Migration"
+    ]
+  },
+  "notes": "A file that matches two patterns gets both nudges in one JSON object; two objects are not valid JSON."
+}

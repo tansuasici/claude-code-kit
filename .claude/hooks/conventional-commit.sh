@@ -48,17 +48,19 @@ FIRST_LINE=$(echo "$MSG" | head -1)
 VALID_TYPES="feat|fix|refactor|test|docs|chore|perf|ci|build|style"
 
 if ! grep -qE "^($VALID_TYPES)(\(.+\))?: .+" <<< "$FIRST_LINE"; then
-  echo "BLOCKED: Commit message doesn't follow conventional commit format"
-  echo ""
-  echo "  Got:      $FIRST_LINE"
-  echo "  Expected: <type>: <description>"
-  echo ""
-  echo "  Valid types: feat, fix, refactor, test, docs, chore, perf, ci, build, style"
-  echo ""
-  echo "  Examples:"
-  echo "    feat: add user search endpoint"
-  echo "    fix: handle null response from auth API"
-  echo "    refactor(auth): simplify token validation"
+  {
+    echo "BLOCKED: Commit message doesn't follow conventional commit format"
+    echo ""
+    echo "  Got:      $FIRST_LINE"
+    echo "  Expected: <type>: <description>"
+    echo ""
+    echo "  Valid types: feat, fix, refactor, test, docs, chore, perf, ci, build, style"
+    echo ""
+    echo "  Examples:"
+    echo "    feat: add user search endpoint"
+    echo "    fix: handle null response from auth API"
+    echo "    refactor(auth): simplify token validation"
+  } >&2
   exit 2
 fi
 

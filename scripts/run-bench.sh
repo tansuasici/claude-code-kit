@@ -67,7 +67,7 @@ NAME_FILTER="$NAME_FILTER" \
 VERBOSE="$VERBOSE" \
 JSON_OUT="$JSON_OUT" \
 exec python3 - <<'PY'
-import json, os, sys, subprocess, tempfile, shutil, time, glob as globmod
+import json, os, re, sys, subprocess, tempfile, shutil, time, glob as globmod
 
 KIT_ROOT = os.environ["KIT_ROOT"]
 SCENARIOS_DIR = os.environ["SCENARIOS_DIR"]
@@ -169,6 +169,55 @@ def run_hook(step, workdir, base_env=None):
     except subprocess.TimeoutExpired:
         return None, time.monotonic() - start, f"hook did not return within {HOOK_TIMEOUT}s"
     return proc, time.monotonic() - start, None
+
+def registered_events():
+    """Hook script name -> events it is wired to in the kit's settings files."""
+    events = {}
+    for settings in ("settings.json", "settings.strict.json"):
+        with open(os.path.join(KIT_ROOT, ".claude", settings)) as f:
+            wired = json.load(f).get("hooks", {})
+        for event, groups in wired.items():
+            for group in groups:
+                for h in group.get("hooks", []):
+                    for name in re.findall(r"[\w-]+\.sh", h.get("command", "")):
+                        events.setdefault(name, set()).add(event)
+    return events
+
+HOOK_EVENTS = registered_events()
+
+# Hooks whose stderr at exit 0 is a debug trail, not a message for Claude.
+STDERR_TRAIL_OK = {"stop-gate.sh", "quality-gate.sh", "notify-waiting.sh"}
+
+def check_channel(hook, proc):
+    """A hook's message must go where Claude Code delivers it. Exit 2: stderr.
+    Exit 0: one JSON object with hookSpecificOutput for the hook's own event;
+    plain stdout and a top-level additionalContext are dropped. A systemMessage
+    alone is fine: it is for the user. Scripts that are not hooks are skipped."""
+    if not hook.startswith(".claude/hooks/"):
+        return []
+    out = (proc.stdout or "").strip()
+    if proc.returncode == 2:
+        return [] if (proc.stderr or "").strip() else ["channel: exit 2 without a reason on stderr"]
+    if proc.returncode != 0:
+        return []
+    if not out:
+        if (proc.stderr or "").strip() and os.path.basename(hook) not in STDERR_TRAIL_OK:
+            return ["channel: stderr at exit 0 never reaches Claude"]
+        return []
+    try:
+        data = json.loads(out)
+        if list(data) == ["systemMessage"]:
+            return []
+        spec = data["hookSpecificOutput"]
+        event, context = spec["hookEventName"], spec["additionalContext"]
+    except (ValueError, KeyError, TypeError):
+        return ["channel: stdout at exit 0 is not hookSpecificOutput JSON with additionalContext"]
+    want = HOOK_EVENTS.get(os.path.basename(hook))
+    if want and event not in want:
+        return [f"channel: hookEventName {event!r}, but the hook runs on {sorted(want)}"]
+    if not isinstance(context, str) or not context.strip():
+        return ["channel: additionalContext is not a non-empty string"]
+    return []
 
 def check_expect(expect, proc, workdir, elapsed):
     failures = []
@@ -316,6 +365,7 @@ def run_scenario(scenario):
                 break
             outs.append(label + (proc.stdout or ""))
             errs.append(label + (proc.stderr or ""))
+            failures += [label + f for f in check_channel(step["hook"], proc)]
             failures += [label + f for f in check_expect(step.get("expect", {}), proc, workdir, elapsed)]
 
         return (not failures), failures, "\n".join(outs).strip(), "\n".join(errs).strip()

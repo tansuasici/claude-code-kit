@@ -3,7 +3,7 @@
 # bash-budget.sh — PostToolUse hook (matcher: Bash)
 #
 # Tracks cumulative Bash output token cost per session. Emits a one-time
-# stderr warning when a configurable threshold is crossed. Does NOT block.
+# warning to Claude when a configurable threshold is crossed. Does NOT block.
 #
 # Rationale: Bash output is empirically the #1 context-window consumer in
 # agentic sessions. Edit/Write hooks already cover file changes; this hook
@@ -135,16 +135,14 @@ PY
 fi
 
 if [ "$PY_RC" = "42" ]; then
-  cat >&2 <<EOF
-[bash-budget] Cumulative Bash output has crossed ${THRESHOLD} tokens this session.
+  emit_context PostToolUse "[bash-budget] Cumulative Bash output has crossed ${THRESHOLD} tokens this session.
 Context compaction risk is high. Prefer compact-output flags:
   git status        → git status --short
   pytest            → pytest -q --tb=line
   cargo test        → cargo test --quiet
-  rg "x" .          → rg --count "x" .
+  rg \"x\" .          → rg --count \"x\" .
 See agent_docs/conventions.md → Compact Output Flags.
-This warning is one-shot per session; further high-volume commands will be tracked silently.
-EOF
+This warning is one-shot per session; further high-volume commands will be tracked silently."
 fi
 
 exit 0

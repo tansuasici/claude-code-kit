@@ -5,8 +5,8 @@
 # Surfaces path-scoped guidance for CROSS-CUTTING file patterns that don't map to
 # a single directory (where a subdir CLAUDE.md already suffices) — e.g. test files
 # or migrations anywhere in the tree. One-shot per pattern per session, so it
-# nudges once, never nags. NON-BLOCKING: emits to stderr (the PreToolUse feedback
-# channel Claude sees) and always exits 0.
+# nudges once, never nags. NON-BLOCKING: tells Claude through PreToolUse
+# additionalContext and always exits 0.
 #
 # Customise: edit the case blocks below, or drop a project hook in
 # .claude/hooks/project/ (never touched by kit upgrades).
@@ -29,13 +29,16 @@ FIRED="$STATE_DIR/glob-guidance-fired"
 
 base=$(basename "$FILE_PATH")
 
-# Emit a one-shot-per-session nudge for a given pattern id.
+# Queue a one-shot-per-session nudge for a given pattern id. A file can match more
+# than one pattern; the nudges go out together at the end.
+MSG=""
 emit() {  # id  message
   if [ -f "$FIRED" ] && grep -qxF "$1" "$FIRED" 2>/dev/null; then
     return 0
   fi
   printf '%s\n' "$1" >> "$FIRED" 2>/dev/null || true
-  echo "[glob-guidance] $2" >&2
+  MSG="${MSG:+$MSG
+}[glob-guidance] $2"
 }
 
 # --- Guidance table (cross-cutting patterns) -----------------------------
@@ -48,5 +51,7 @@ case "$FILE_PATH" in
   */migrations/*|*[._-]migration[._-]*|*/migrate/*)
     emit migrations "Migration — this is a Protected Change. Confirm rollback, lock duration, and backfill/read-write impact before applying (CLAUDE.md → Protected Changes)." ;;
 esac
+
+[ -n "$MSG" ] && emit_context PreToolUse "$MSG"
 
 exit 0

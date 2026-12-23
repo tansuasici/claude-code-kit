@@ -218,6 +218,15 @@ Each scenario runs in a **fresh temp directory** — no shared state between sce
 | s194 | `protect-changes-still-blocks-security-code` | Edit `security/auth/login.ts` and `src/security/Policy.java` → exit 2 |
 | s195 | `protect-changes-allow-file-exempts-glob` | `.claude/protect-changes.allow` with `security/*.yml`: `security/config.yml` → 0, `src/auth/session.ts` still → 2 |
 | s196 | `protect-changes-allow-file-never-exempts-config` | Allow file with `*`: the allow file itself and `.claude/hooks/**` still → 2 |
+| s197 | `secret-scan-warns-claude` | Connection string in the written file → exit 0, warning as `additionalContext` |
+| s198 | `unicode-scan-warns-claude` | Zero-width space in the written file → exit 0, warning as `additionalContext` |
+| s199 | `bash-budget-warns-claude` | Bash output over the threshold → exit 0, warning as `additionalContext` |
+| s200 | `read-budget-warns-claude` | Read output over the threshold → exit 0, warning as `additionalContext` |
+| s201 | `loop-detect-warns-claude` | 4th edit of the same file → exit 0, warning as `additionalContext` |
+| s202 | `glob-guidance-merges-nudges` | Test file under `migrations/` → both nudges in one JSON object |
+| s203 | `session-start-context-survives-special-chars` | Compaction with a long journal → valid JSON, journal cut, closing line kept |
+| s204 | `prompt-router-output-is-valid-json` | Several reminders at once → one valid JSON object |
+| s205 | `skill-reminders-reach-claude` | The optional skill-compliance and skill-extract-reminder hooks reach Claude |
 
 ## Add a scenario
 
@@ -251,6 +260,8 @@ Drop a JSON file in `bench/scenarios/sNN-<name>.json`:
 Variables, substituted in `payload`, `env` values, `setup_files` contents and `setup_commands`:
 - `{TMPROOT}` — the per-scenario temp directory (e.g. for absolute paths inside payload)
 - `{KIT_ROOT}` — the kit checkout root
+
+Every scenario also checks where a hook sends its message: at exit 2 the reason must be on stderr, and at exit 0 stdout must be one `hookSpecificOutput` object for the event the hook is wired to (or a lone `systemMessage` for the user). Stderr at exit 0 fails too, except in the hooks listed in `STDERR_TRAIL_OK`, which use it as a debug trail. Anything else never reaches Claude.
 
 All `expect.*` keys are optional. The minimum useful assertion is `exit_code`. Two more exist for bounded runs: `max_seconds` (the hook returned within N seconds) and `no_process` (no process whose command line matches these `pgrep -f` patterns is still running).
 

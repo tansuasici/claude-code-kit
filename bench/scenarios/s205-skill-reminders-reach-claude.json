@@ -1,0 +1,31 @@
+{
+  "name": "s205-skill-reminders-reach-claude",
+  "setup_files": {
+    "src/app.ts": "export const a = 1;\n"
+  },
+  "steps": [
+    {
+      "hook": ".claude/hooks/skill-compliance.sh",
+      "payload": {
+        "tool_name": "Edit",
+        "tool_input": {
+          "file_path": "{TMPROOT}/src/app.ts"
+        }
+      },
+      "expect": {
+        "exit_code": 0,
+        "stdout_contains": ["additionalContext", "SKILL_COMPLIANCE"]
+      }
+    },
+    {
+      "hook": ".claude/hooks/skill-extract-reminder.sh",
+      "payload": {
+        "prompt": "hello"
+      },
+      "expect": {
+        "exit_code": 0,
+        "stdout_contains": ["additionalContext", "skill-extractor"]
+      }
+    }
+  ]
+}

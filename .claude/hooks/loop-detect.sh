@@ -42,23 +42,25 @@ RECENT_EDITS=$(tail -10 "$TRACK_FILE" 2>/dev/null | grep -cF "$FILE_PATH" || ech
 
 if [ "$RECENT_EDITS" -ge 6 ]; then
   # Second warning: block the action
-  echo "BLOCKED: $FILE_PATH has been edited $RECENT_EDITS times in recent actions."
-  echo ""
-  echo "This looks like an edit loop. Stop and:"
-  echo "  1. Re-read the original goal"
-  echo "  2. Re-read the file to understand current state"
-  echo "  3. Ask the user for guidance if stuck"
-  echo ""
-  echo "Do NOT continue editing the same file repeatedly."
+  {
+    echo "BLOCKED: $FILE_PATH has been edited $RECENT_EDITS times in recent actions."
+    echo ""
+    echo "This looks like an edit loop. Stop and:"
+    echo "  1. Re-read the original goal"
+    echo "  2. Re-read the file to understand current state"
+    echo "  3. Ask the user for guidance if stuck"
+    echo ""
+    echo "Do NOT continue editing the same file repeatedly."
+  } >&2
   exit 2
 elif [ "$RECENT_EDITS" -ge 4 ]; then
   # First warning: let it through but warn
-  echo "WARNING: $FILE_PATH has been edited $RECENT_EDITS times in recent actions."
-  echo ""
-  echo "You may be in an edit loop. Consider:"
-  echo "  - Re-reading the file to check current state"
-  echo "  - Re-reading the original goal"
-  echo "  - Trying a different approach"
+  emit_context PostToolUse "WARNING: $FILE_PATH has been edited $RECENT_EDITS times in recent actions.
+
+You may be in an edit loop. Consider:
+  - Re-reading the file to check current state
+  - Re-reading the original goal
+  - Trying a different approach"
   exit 0
 fi
 

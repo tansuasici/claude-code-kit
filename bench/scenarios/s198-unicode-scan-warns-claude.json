@@ -1,0 +1,21 @@
+{
+  "name": "s198-unicode-scan-warns-claude",
+  "hook": ".claude/hooks/unicode-scan.sh",
+  "setup_files": {
+    "src/config.py": "x = 'a​b'\n"
+  },
+  "payload": {
+    "tool_name": "Write",
+    "tool_input": {
+      "file_path": "{TMPROOT}/src/config.py"
+    }
+  },
+  "expect": {
+    "exit_code": 0,
+    "stdout_contains": [
+      "additionalContext",
+      "Invisible Unicode"
+    ]
+  },
+  "notes": "The warning must reach Claude: plain stdout at exit 0 is dropped."
+}

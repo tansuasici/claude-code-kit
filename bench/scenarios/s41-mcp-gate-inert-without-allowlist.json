@@ -7,7 +7,7 @@
   },
   "expect": {
     "exit_code": 0,
-    "stderr_contains": ["untrusted input"],
+    "stdout_contains": ["additionalContext", "untrusted input"],
     "stderr_not_contains": ["BLOCKED"]
   },
   "notes": "No .claude/mcp-allowlist.txt → gate is inert: never blocks, only fires the one-shot untrusted-input reminder."

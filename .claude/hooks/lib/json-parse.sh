@@ -42,6 +42,29 @@ json_str() {
     | LC_ALL=C sed 's/\\/\\\\/g; s/"/\\"/g'
 }
 
+# drop_invalid_utf8 — stdin without bytes that are not valid UTF-8, which would make
+# the JSON unreadable. Passes everything through where iconv is missing.
+drop_invalid_utf8() {
+  if command -v iconv >/dev/null 2>&1; then
+    iconv -c -f UTF-8 -t UTF-8 2>/dev/null || true
+  else
+    cat
+  fi
+}
+
+# emit_context EVENT TEXT — tell Claude TEXT from a hook that exits 0. EVENT is the
+# event the hook runs on. This is the one channel that works on every event: at
+# exit 0 Claude sees neither stderr nor, on tool events, plain stdout, and a
+# top-level "additionalContext" key is ignored. Call it at most once per run: two
+# JSON objects on stdout are not valid JSON. A hook that blocks (exit 2) writes its
+# reason to stderr instead.
+emit_context() {
+  local body
+  body=$(printf '%s' "$2" | drop_invalid_utf8 | LC_ALL=C tr -d '\000-\010\013\014\016-\037' | LC_ALL=C tr '\t\r' '  ' \
+    | LC_ALL=C sed 's/\\/\\\\/g; s/"/\\"/g' | LC_ALL=C awk 'NR > 1 { printf "\\n" } { printf "%s", $0 }')
+  printf '{"hookSpecificOutput":{"hookEventName":"%s","additionalContext":"%s"}}\n' "$1" "$body"
+}
+
 parse_json_field() {
   local field="${1:-}"
 

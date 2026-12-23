@@ -13,6 +13,10 @@
 set -euo pipefail
 
 INPUT=$(cat)
+[ -z "$INPUT" ] && exit 0
+# Reminders are optional: without lib/ stay silent instead of failing the prompt.
+HOOK_LIB="$(cd "$(dirname "$0")/lib" 2>/dev/null && pwd)" || exit 0
+source "$HOOK_LIB/json-parse.sh"
 
 # Extract the prompt text (Claude Code passes it under "prompt").
 # Use python3 for robust parsing; fall back to grep-based extraction.
@@ -29,7 +33,7 @@ fi
 [ -z "$PROMPT" ] && exit 0
 
 # Case-insensitive match
-LOWER=$(printf '%s' "$PROMPT" | tr '[:upper:]' '[:lower:]')
+LOWER=$(printf '%s' "$PROMPT" | drop_invalid_utf8 | tr '[:upper:]' '[:lower:]')
 
 REMINDERS=""
 append() { REMINDERS="${REMINDERS}${1}"$'\n'; }
@@ -66,14 +70,6 @@ fi
 
 [ -z "$REMINDERS" ] && exit 0
 
-# Emit JSON
-if command -v python3 &>/dev/null; then
-  printf '%s' "$REMINDERS" | python3 -c 'import json,sys; print(json.dumps({"additionalContext": sys.stdin.read().rstrip()}))'
-elif command -v jq &>/dev/null; then
-  printf '%s' "$REMINDERS" | jq -Rs '{additionalContext: (. | rtrimstr("\n"))}'
-else
-  ESCAPED=$(printf '%s' "$REMINDERS" | sed 's/\\/\\\\/g; s/"/\\"/g' | awk 'BEGIN{ORS=""} {print; printf "\\n"}')
-  printf '{"additionalContext":"%s"}\n' "$ESCAPED"
-fi
+emit_context UserPromptSubmit "${REMINDERS%$'\n'}"
 
 exit 0

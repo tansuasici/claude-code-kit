@@ -112,14 +112,14 @@ if grep -nE '(mongodb|postgres|postgresql|mysql|redis)://[^:]+:[^@]+@' "$FILE_PA
 fi
 
 if [ -n "$FINDINGS" ]; then
-  echo "WARNING: Potential secrets found in $FILE_PATH"
-  printf '%b\n' "$FINDINGS"
-  echo ""
-  echo "If these are intentional (e.g., test fixtures, examples),"
-  echo "you can ignore this warning. Otherwise, remove the secrets"
-  echo "and use environment variables instead."
+  emit_context PostToolUse "WARNING: Potential secrets found in $FILE_PATH
+$(printf '%b' "$FINDINGS")
+
+If these are intentional (e.g., test fixtures, examples),
+you can ignore this warning. Otherwise, remove the secrets
+and use environment variables instead."
   # Exit 0 (warning only, don't block)
-  # Change to exit 2 if you want to block edits with secrets
+  # To flag them as an error instead, print to stderr and exit 2
   exit 0
 fi
 
