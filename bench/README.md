@@ -226,6 +226,7 @@ Each scenario runs in a **fresh temp directory** — no shared state between sce
 | s202 | `glob-guidance-merges-nudges` | Test file under `migrations/` → both nudges in one JSON object |
 | s203 | `session-start-context-survives-special-chars` | Compaction with a long journal → valid JSON, journal cut, closing line kept |
 | s204 | `prompt-router-output-is-valid-json` | Several reminders at once → one valid JSON object |
+| s205 | `skill-reminders-reach-claude` | The optional skill-compliance and skill-extract-reminder hooks reach Claude |
 
 ## Add a scenario
 
