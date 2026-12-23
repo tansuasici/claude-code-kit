@@ -627,7 +627,7 @@ snap() { find "$1" -type f ! -name '.*.log' -exec cksum {} + | LC_ALL=C sort; }
 strip_log() { sed "s/$(printf '\033')\[[0-9;]*m//g" "$1"; }
 # preview_counts <log> / upgrade_counts <log> — "updates adds conflicts"
 preview_counts() {
-  strip_log "$1" | awk '/ to update · / { print $1, $5, $9 } /Your installation is up to date/ { print 0, 0, 0 }'
+  strip_log "$1" | awk '/ to update · / { print $1, $5, $13 } /Your installation is up to date/ { print 0, 0, 0 }'
 }
 upgrade_counts() { strip_log "$1" | awk '/Upgrade summary:/ { print $3, $6, $17 }'; }
 # same_counts <project> <diff log> <upgrade log> <label>
