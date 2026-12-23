@@ -1,22 +1,22 @@
 ---
-name: ship
-description: Full deployment pipeline — tests, coverage audit, CHANGELOG generation, bisectable commits, and PR creation. Use when a change is verified and ready to ship as a pull request.
+name: open-pr
+description: Pre-PR pipeline — tests, coverage audit, CHANGELOG generation, bisectable commits, and PR creation. Use when a change is verified and ready to go out as a pull request.
 user-invocable: true
 ---
 
-# Ship
+# Open PR
 
 ## Core Rule
 
-Block deployment when CHANGELOG, tests, or coverage gates fail. Preserve rollback capability at every step. Never ship from a dirty working tree.
+Don't open the PR when CHANGELOG, tests, or coverage gates fail. Preserve rollback capability at every step. Never ship from a dirty working tree.
 
 ## When to Use
 
-Invoke with `/ship` when:
+Invoke with `/open-pr` when:
 
 - Feature is complete and ready for merge
 - All local verification has passed
-- You want an automated ship pipeline instead of manual steps
+- You want an automated pre-PR pipeline instead of manual steps
 - Preparing a clean, bisectable PR from a feature branch
 
 ## Process
@@ -26,7 +26,7 @@ Invoke with `/ship` when:
 Before anything else, verify readiness:
 
 1. **Working tree clean** — no uncommitted changes (stash or commit first)
-2. **On a feature branch** — never ship directly from main/master
+2. **On a feature branch** — never open a PR directly from main/master
 3. **Base branch up to date** — rebase or merge latest main
 4. **Run full verification suite** in order. If `.claude/commands.json` exists, use the **declared** commands (`typecheck`, `lint`, `test`, `build`) verbatim — that file is the project's single source of truth, the same commands the quality gate runs. A key that is **absent** → fall back to guessing. A key set to `""` → the project declares no such check: report that step as *not applicable* — never as passed, and don't substitute a guessed command. If the file is invalid (`./scripts/doctor.sh` names the problem), stop and fix it first:
    - Typecheck — declared `typecheck`, else `tsc` / `mypy` / `go vet` / `cargo check`
@@ -119,7 +119,7 @@ Create a clean pull request:
 ## Output Format
 
 ```markdown
-# Ship Report
+# PR Report
 
 ## Pre-flight
 - [x] Clean working tree
@@ -157,7 +157,7 @@ Headless detection: presence of `mode:headless` in arguments.
 
 | Decision point | Interactive default | Headless default |
 |---|---|---|
-| **Untested critical path** ("Write tests now or ship without?") | Ask the user | **Fail the run.** Print the untested paths and exit non-zero. Headless ship never ships without coverage on critical paths — it cannot accept the risk on the user's behalf. |
+| **Untested critical path** ("Write tests now or ship without?") | Ask the user | **Fail the run.** Print the untested paths and exit non-zero. A headless run never opens a PR without coverage on critical paths — it cannot accept the risk on the user's behalf. |
 | **Messy commit history** (suggest interactive rebase) | Suggest, await approval | Skip rebase entirely — ship the commits as-is. Note "commit history not cleaned" in the report. |
 | **CHANGELOG entry** (present draft for review) | Show and wait for approval | Write the generated entry without prompting. Use the heuristic categorization (feat/fix/refactor/etc.) from commit messages — if a commit can't be categorized, list under "Other". |
 | **Version bump** (PATCH/MINOR/MAJOR) | Auto-suggest PATCH/MINOR; always ask for MAJOR | Apply PATCH/MINOR silently. **If any commit message contains `BREAKING CHANGE:` or `!:`, fail the run** — major bumps must not be silent. |
@@ -166,7 +166,7 @@ Headless detection: presence of `mode:headless` in arguments.
 | **PR creation** | Confirm before pushing | Push and create PR without prompt. Report the URL. |
 | **Force push** | Never without explicit consent | Never (this rule already applies in both modes) |
 
-Headless ship is suitable for trusted CI pipelines that have already validated typecheck/lint/test/build outside the skill. It is **not** suitable for situations where a human should sanity-check the change before publication.
+Headless mode is suitable for trusted CI pipelines that have already validated typecheck/lint/test/build outside the skill. It is **not** suitable for situations where a human should sanity-check the change before publication.
 
 ## Common Rationalizations
 
@@ -180,7 +180,7 @@ Headless ship is suitable for trusted CI pipelines that have already validated t
 
 ## Notes
 
-- This skill automates the ship process but always asks for user confirmation on judgment calls (version bumps, untested paths, commit squashing)
+- This skill automates the pre-PR steps but always asks for user confirmation on judgment calls (version bumps, untested paths, commit squashing)
 - Auto-fix mechanical issues (commit message typos), ask for judgment calls (MAJOR version bump)
 - If the project has CI/CD, this skill prepares the PR — CI handles the rest
 - Never force-push or merge without explicit user approval

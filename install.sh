@@ -30,6 +30,7 @@ MANIFEST_ENTRIES=()
 # an untouched kit file (safe to update) from a locally edited one (kept, reported).
 BASELINE_FILE=".kit-baseline"
 BASELINE_ENTRIES=()
+BASELINE_DROPPED=""  # path prefix whose old records baseline_write leaves out
 KIT_TEMPLATE_USED=""
 TEMPLATE_EXPLICIT=false
 CLAUDE_MD_UNKNOWN=false
@@ -263,7 +264,8 @@ for name in ("settings.json", "settings.local.json"):
 PY
 }
 
-# print_attention <dest> <kit_dir> — kit_attention_report for a person. Sets
+# print_attention <dest> <kit_dir> [removed] — kit_attention_report for a person,
+# without the stale paths in <removed> (one per line; the upgrade removes them). Sets
 # ATTENTION_COUNT to the number of findings that need action ("listed" paths
 # may be the project's own, so they are shown but not counted).
 ATTENTION_COUNT=0
@@ -273,6 +275,9 @@ print_attention() {
   report=$(kit_attention_report "$1" "$2")
   [ -n "$report" ] || return 0
   while IFS=$'\t' read -r kind value; do
+    if [ "$kind" = stale ] && [[ $'\n'"${3:-}"$'\n' == *$'\n'"$value"$'\n'* ]]; then
+      continue
+    fi
     case "$kind" in
       stale)        stale="${stale}       - ${value}"$'\n';       ATTENTION_COUNT=$((ATTENTION_COUNT + 1)) ;;
       listed)       listed="${listed}       - ${value}"$'\n' ;;
@@ -327,7 +332,7 @@ print_attention() {
 }
 
 # _plan_compare <dest> <plan_dir> — how the upgraded scratch copy differs from
-# the project: add / update / conflict lines, then backups<TAB><count>. A
+# the project: add / update / remove / conflict lines, then backups<TAB><count>. A
 # conflict whose kit copy went to <file>.kit-new.<n> (an earlier .kit-new is
 # still there) carries that name as a third field.
 _plan_compare() {
@@ -359,6 +364,17 @@ for root, dirs, files in os.walk(plan):
             print("add\t" + rel)
         elif not filecmp.cmp(theirs, mine, shallow=False):
             print("update\t" + rel)
+# A skill the kit renamed: its old files are gone from the upgraded copy.
+try:
+    with open(os.path.join(dest, ".kit-baseline")) as fh:
+        for line in fh:
+            rel = line.rstrip("\n").partition("\t")[2]
+            if (rel.startswith(".claude/skills/") and os.path.isfile(os.path.join(dest, rel))
+                    and not os.path.islink(os.path.join(dest, os.path.dirname(rel)))
+                    and not os.path.lexists(os.path.join(plan, rel))):
+                print("remove\t" + rel)
+except OSError:
+    pass
 print(f"backups\t{backups}")
 PY
 }
@@ -413,7 +429,7 @@ preview_list() {
 # project — so the preview is exactly what the upgrade would do: same code, same
 # decisions. Then what an upgrade can't fix: stale kit files, hook registrations.
 run_diff() {
-  local p f rows log added updated conflicts kept kind new n_add n_upd n_conf n_kept n_back installed latest
+  local p f rows log added updated removed conflicts kept kind new n_add n_upd n_rem n_conf n_kept n_back installed latest
   echo ""
   echo "  Claude Code Kit — Upgrade preview (read-only)"
   echo "  ============================================="
@@ -506,6 +522,7 @@ run_diff() {
   log=$(sed "s/$(printf '\033')\[[0-9;]*m//g" "$PREVIEW_LOG")
   added=$(awk -F'\t' '$1 == "add" { print $2 }' <<<"$rows")
   updated=$(awk -F'\t' '$1 == "update" { print $2 }' <<<"$rows")
+  removed=$(awk -F'\t' '$1 == "remove" { print $2 }' <<<"$rows")
   n_back=$(awk -F'\t' '$1 == "backups" { print $2 }' <<<"$rows")
   kept=$(awk '/Kept with your local edits/ { f = 1; next } f && /^ +- / { sub(/^ +- /, ""); print; next } { f = 0 }' <<<"$log")
   conflicts=""
@@ -518,11 +535,13 @@ run_diff() {
   done <<<"$rows"
   n_add=$(grep -c . <<<"$added" || true)
   n_upd=$(grep -c . <<<"$updated" || true)
+  n_rem=$(grep -c . <<<"$removed" || true)
   n_conf=$(grep -c . <<<"$conflicts" || true)
   n_kept=$(grep -c . <<<"$kept" || true)
 
   preview_list "~" "$YELLOW" "Will be updated ($n_upd) — kit files you haven't edited:" "$updated"
   preview_list "+" "$GREEN" "Will be added ($n_add):" "$added"
+  preview_list "-" "$RED" "Will be removed ($n_rem) — a skill the kit renamed; you haven't edited these:" "$removed"
   preview_list "!" "$RED" "Conflicts ($n_conf) — your copy is kept; the kit's copy will be written beside it as <file>.kit-new:" "$conflicts"
   preview_list "=" "$DIM" "Kept ($n_kept) — they carry your own edits and the kit has no newer version, unless noted:" "$kept"
   if [ "${n_back:-0}" -gt 0 ]; then
@@ -539,15 +558,15 @@ run_diff() {
       warn "$p is a symlink — --upgrade writes through it to $f (this preview worked on a copy)"
     fi
   done <<<"$(_kit_symlinks "$DEST")"
-  print_attention "$DEST" "$CLONE_DIR"
+  print_attention "$DEST" "$CLONE_DIR" "$removed"
 
   echo ""
   echo "  ============================================="
-  if [ $((n_add + n_upd + n_conf + ATTENTION_COUNT)) -eq 0 ]; then
+  if [ $((n_add + n_upd + n_rem + n_conf + ATTENTION_COUNT)) -eq 0 ]; then
     echo "  Your installation is up to date."
   else
-    echo "  $n_upd to update · $n_add to add · $n_conf conflicts · $ATTENTION_COUNT to review by hand"
-    if [ $((n_add + n_upd + n_conf)) -gt 0 ]; then
+    echo "  $n_upd to update · $n_add to add · $n_rem to remove · $n_conf conflicts · $ATTENTION_COUNT to review by hand"
+    if [ $((n_add + n_upd + n_rem + n_conf)) -gt 0 ]; then
       echo "  Run install.sh --upgrade to apply the changes above."
     fi
     echo "  --upgrade never changes .claude/settings.json or your project files (tasks/, CODEBASE_MAP.md, overlays)."
@@ -814,6 +833,30 @@ upgrade_tree() {
   done < <(find "$src_dir" -type f ! -name .DS_Store)
 }
 
+# remove_renamed_skill <old> <new> — drop the old copy of a skill the kit renamed.
+# Only when .kit-baseline shows the kit wrote every file in it and none was edited
+# or added; otherwise it stays, with a warning. A folder the record doesn't list
+# is the project's own and is left alone, as is a symlinked one.
+remove_renamed_skill() {
+  local rel=".claude/skills/$1" new="$2" f path hash
+  if [ ! -d "$DEST/$rel" ] || [ -L "$DEST/$rel" ] || [ -z "$(baseline_lookup "$rel/SKILL.md")" ]; then
+    return 0
+  fi
+  while IFS= read -r f; do
+    path="${f#"$DEST"/}"
+    hash=""
+    [ -f "$f" ] && hash=$(file_hash "$f")
+    # No hash (unreadable file, no hash tool) is no proof that the kit wrote it.
+    if [ -z "$hash" ] || [ "$hash" != "$(baseline_lookup "$path")" ]; then
+      warn "Kept $rel/ — the kit renamed this skill to $new, but $path is yours or has your edits. Move what you need to .claude/skills/$new/, then delete $rel/ (Claude Code's built-in /$1 can keep it from loading)"
+      return 0
+    fi
+  done < <(find "$DEST/$rel" ! -type d ! -name .DS_Store)
+  rm -rf "${DEST:?}/$rel"
+  BASELINE_DROPPED="$rel/"
+  ok "Removed $rel/ — the kit renamed this skill to $new (use /$new)"
+}
+
 # upgrade_dir <src_dir> <dest_dir> <pattern> <label> — upgrade_file each matching
 # file (non-recursive). Skips project overlay files. Tracks files in the manifest.
 upgrade_dir() {
@@ -885,7 +928,7 @@ baseline_write() {
         printf '%s\n' "${BASELINE_ENTRIES[@]}"
       fi
       if [ -f "$old" ]; then
-        awk '!/^#/' "$old"
+        awk -F'\t' -v drop="$BASELINE_DROPPED" '!/^#/ && !(drop != "" && index($2, drop) == 1)' "$old"
       fi
     } | awk -F'\t' 'NF == 2 && !seen[$2]++' | LC_ALL=C sort -t "$(printf '\t')" -k2,2
   } > "$tmp"
@@ -1530,6 +1573,8 @@ if [ "$PROFILE" != "minimal" ]; then
       manifest_add ".claude/skills/$local_name"
       upgrade_tree "$skill_dir" ".claude/skills/$local_name"
     done
+    # Claude Code doesn't load a project skill named like its built-in /ship.
+    remove_renamed_skill ship open-pr
   else
     warn "Skipped .claude/skills/ (already exists)"
     for skill_dir in "$DEST/.claude/skills/"*/; do
@@ -1594,7 +1639,7 @@ if [ -f "$CLONE_DIR/.claude/mcp-allowlist.txt.example" ]; then
   fi
 fi
 
-# Copy the project-commands template (quality-gate / ship use it when the real
+# Copy the project-commands template (quality-gate / open-pr use it when the real
 # .claude/commands.json exists; absent → auto-detection, unchanged behavior)
 if [ -f "$CLONE_DIR/.claude/commands.json.example" ]; then
   manifest_add ".claude/commands.json.example"

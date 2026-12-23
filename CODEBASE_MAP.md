@@ -140,7 +140,7 @@ Developers using Claude Code and similar agents often get inconsistent results �
 │       ├── review-pipeline/       # Parallel multi-audit review with dedupe (PR-scope)
 │       ├── lesson-refresh/        # Periodic refresh of tasks/lessons/ (keep/update/encode/archive)
 │       ├── pulse/                 # Time-windowed outcome report saved to tasks/pulses/
-│       ├── ship/                  # Deployment pipeline
+│       ├── open-pr/               # Pre-PR pipeline
 │       ├── scorecard/             # Windowed scorecard from reports/session-audit.log (schema_version 2 metrics)
 │       ├── harness-init/          # Scaffold OpenAI-style docs/ harness structure (idempotent)
 │       ├── retro/                 # Sprint retrospective & analytics

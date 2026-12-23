@@ -3,7 +3,7 @@
 # project-commands.sh — read a project's declared canonical commands
 #
 # Single source of truth for "how do I check this project?". A project may ship
-# .claude/commands.json declaring its commands so the quality gate, /ship, and
+# .claude/commands.json declaring its commands so the quality gate, /open-pr, and
 # reviewers all run the SAME command instead of each guessing. Optional — absent
 # file means callers fall back to their own detection.
 #
@@ -17,7 +17,7 @@
 #   { "commands": { "test": "...", ... } }
 #
 #   typecheck, lint      FAST — the per-edit quality gate runs these
-#   test, build, smoke   FULL — /ship and the qa-reviewer; never run per edit
+#   test, build, smoke   FULL — /open-pr and the qa-reviewer; never run per edit
 #   test-file            FAST — the ONE test covering the edited file, run by
 #                        test-run.sh. Must contain "{file}"; without it the
 #                        command would run the whole suite on every edit.

@@ -8,7 +8,7 @@ user-invocable: true
 
 ## Core Rule
 
-Chain the kit's existing phases — never reimplement them. `/feature-cycle` is an orchestrator: it invokes `shape-spec`, the `planner` agent, the quality gate, `review-pipeline`, and `ship` in order, carrying context between them through `.hook-state/agent-handoff.md`. If a phase fails its gate, **halt** and surface the failure — never silently skip a phase.
+Chain the kit's existing phases — never reimplement them. `/feature-cycle` is an orchestrator: it invokes `shape-spec`, the `planner` agent, the quality gate, `review-pipeline`, and `open-pr` in order, carrying context between them through `.hook-state/agent-handoff.md`. If a phase fails its gate, **halt** and surface the failure — never silently skip a phase.
 
 ## Kit Context
 
@@ -69,7 +69,7 @@ Run `/review-pipeline` over the diff. Address Cross-Audit and Critical findings 
 
 ### Phase 6: Ship
 
-Run `/ship` (tests, CHANGELOG, branch, PR). Stop at the PR — a human approves the merge.
+Run `/open-pr` (tests, CHANGELOG, branch, PR). Stop at the PR — a human approves the merge.
 
 ### Halting
 
@@ -105,7 +105,7 @@ Headless detection: presence of `mode:headless` in arguments.
 
 ## Notes
 
-- **Orchestrates; does not reimplement.** Quality depends on the underlying skills/agents (`shape-spec`, `planner`, `review-pipeline`, `ship`). Fix them there, not here.
+- **Orchestrates; does not reimplement.** Quality depends on the underlying skills/agents (`shape-spec`, `planner`, `review-pipeline`, `open-pr`). Fix them there, not here.
 - **Resumable.** The handoff file carries context between phases; if interrupted, a later session continues from the last completed phase.
 - **Tracker-agnostic.** Core takes a local spec. Pulling from / updating an external tracker is an optional `.claude/extensions/` adapter, deliberately out of core — the kit ships no tracker dependency.
 - Built on the agent-handoff (CLA-37) and agent-telemetry (CLA-38) layers.

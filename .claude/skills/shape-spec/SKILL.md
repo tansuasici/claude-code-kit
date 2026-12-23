@@ -35,7 +35,7 @@ Gather structured information through conversation:
 2. **Context** — Why is this needed now? What triggered it?
 3. **Approach** — What's the implementation strategy?
 4. **Files to touch** — Which files need changes?
-5. **Structural intent** — Which dependencies, public API, schema, auth or build/CI change, and which must not ("none" is an answer)? `/ship` and the code-reviewer flag an undeclared change.
+5. **Structural intent** — Which dependencies, public API, schema, auth or build/CI change, and which must not ("none" is an answer)? `/open-pr` and the code-reviewer flag an undeclared change.
 6. **Open questions** — What needs clarification?
 7. **Risks** — What could go wrong?
 

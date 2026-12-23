@@ -222,6 +222,18 @@ if ( cd "$TMP" && bash ./scripts/doctor.sh >"$TMP/.doctor3.log" 2>&1 ); then
 else
   fail "doctor failed on a valid commands.json"; tail -5 "$TMP/.doctor3.log"
 fi
+# Claude Code's built-in /ship keeps project skills and commands named like it from loading.
+mkdir -p "$TMP/.claude/skills/ship" "$TMP/.claude/commands"
+echo x > "$TMP/.claude/skills/ship/SKILL.md"; echo x > "$TMP/.claude/commands/ship-local.md"
+( cd "$TMP" && bash ./scripts/doctor.sh >"$TMP/.doctor-ship.log" 2>&1 ) || true
+if grep -q 'skills/ship/ — Claude Code' "$TMP/.doctor-ship.log" && grep -q 'commands/ship-local.md — Claude Code' "$TMP/.doctor-ship.log" \
+   && ! grep -q 'built-in /ship' "$TMP/.doctor.log"; then
+  pass "doctor warns about a skill or command named like the built-in /ship, and only then"
+else
+  fail "doctor's built-in /ship warning is missing or shows without cause"
+fi
+rm -r "$TMP/.claude/skills/ship" "$TMP/.claude/commands/ship-local.md"
+rmdir "$TMP/.claude/commands" 2>/dev/null || true
 # A UTF-8 BOM (some editors add one) still makes a valid file; a non-finite
 # timeout does not — the gate would silently fall back to 30s (TAN-6278).
 printf '\357\273\277{"lint": "true"}\n' > "$TMP/.claude/commands.json"
@@ -425,6 +437,10 @@ printf '{"//": "an older example"}\n' > "$TMP/$EX"
 set_baseline "$TMP" "$EX" "$(hash_of "$TMP/$EX")"
 printf '#!/usr/bin/env bash\nexit 0\n' > "$TMP/.claude/hooks/retired-hook.sh"
 printf '%s\t%s\n' "$(hash_of "$TMP/.claude/hooks/retired-hook.sh")" ".claude/hooks/retired-hook.sh" >> "$TMP/.kit-baseline"
+# The kit renamed its ship skill to open-pr; this project still has the old copy, unedited.
+mkdir -p "$TMP/.claude/skills/ship"
+echo "the kit's old ship skill" > "$TMP/.claude/skills/ship/SKILL.md"
+printf '%s\t%s\n' "$(hash_of "$TMP/.claude/skills/ship/SKILL.md")" ".claude/skills/ship/SKILL.md" >> "$TMP/.kit-baseline"
 python3 - "$TMP/.claude/settings.json" <<'PY'
 import json, sys
 f = sys.argv[1]
@@ -454,7 +470,9 @@ PREVIEW=$(sed "s/$(printf '\033')\[[0-9;]*m//g" "$TMP/.diff.log")
 for needle in "retired-hook.sh" ".claude/hooks/secret-scan.sh" ".claude/hooks/ghost.sh"; do
   [[ "$PREVIEW" == *"$needle"* ]] && pass "--diff reports $needle" || fail "--diff does not mention $needle"
 done
-if grep -q 'an older kit version' "$TMP/$H1" && [ "$(hash_of "$TMP/.kit-baseline")" = "$BASELINE_BEFORE" ] \
+[[ "$PREVIEW" == *"Will be removed (1)"* && "$PREVIEW" == *".claude/skills/ship/SKILL.md"* && "$PREVIEW" == *" 1 to remove "* ]] \
+  && pass "--diff: the renamed skill's old copy will be removed" || fail "--diff did not plan the removal of the old ship skill"
+if [ -f "$TMP/.claude/skills/ship/SKILL.md" ] && grep -q 'an older kit version' "$TMP/$H1" && [ "$(hash_of "$TMP/.kit-baseline")" = "$BASELINE_BEFORE" ] \
    && [ ! -e "$TMP/.kit-backup" ] && [ ! -e "$TMP/$H1.kit-new" ]; then
   pass "--diff changed nothing in the project"
 else
@@ -465,6 +483,32 @@ cmp -s "$KIT_ROOT/$H1" "$TMP/$H1" && cmp -s "$KIT_ROOT/$EX" "$TMP/$EX" \
   && pass "the previewed updates were applied" || fail "a previewed update was not applied"
 [[ "$(upgrade_summary "$TMP/.upgrade4.log")" == *" 2 updated · 0 added · "* ]] \
   && pass "--upgrade counts exactly the 2 updates --diff previewed" || fail "upgrade summary differs from the preview: $(upgrade_summary "$TMP/.upgrade4.log")"
+assert_absent "$TMP/.claude/skills/ship"
+grep -q 'skills/ship/' "$TMP/.kit-baseline" && fail "--upgrade left the old ship skill in .kit-baseline" || pass "--upgrade dropped the old ship skill's record"
+# Every other state of the folder is the project's: remove_renamed_skill leaves it.
+sed -n '/^file_hash() {/,/^}/p; /^baseline_lookup() {/,/^}/p; /^remove_renamed_skill() {/,/^}/p' "$KIT_ROOT/install.sh" > "$TMP/.rename-fn.sh"
+rename_case() { # <label> <expected output start, empty for none> <setup command, run in the skill folder>
+  local d="$TMP/.rename-case" out
+  rm -rf "$d"; mkdir -p "$d/.claude/skills/ship/references"
+  echo a > "$d/.claude/skills/ship/SKILL.md"; echo b > "$d/.claude/skills/ship/references/r.md"
+  printf '%s\t%s\n' "$(hash_of "$d/.claude/skills/ship/SKILL.md")" .claude/skills/ship/SKILL.md \
+    "$(hash_of "$d/.claude/skills/ship/references/r.md")" .claude/skills/ship/references/r.md > "$d/.kit-baseline"
+  ( cd "$d/.claude/skills/ship" && eval "$3" )
+  out=$(DEST="$d" BASELINE_FILE=.kit-baseline FN="$TMP/.rename-fn.sh" PRE="${PRE:-}" bash -euo pipefail -c \
+    'warn() { echo "Kept: $*"; }; ok() { echo "Removed: $*"; }; . "$FN"; eval "${PRE:-}"; remove_renamed_skill ship open-pr' 2>/dev/null) || out="error"
+  if [[ "$2" == Removed* ]]; then
+    [[ "$out" == Removed* && ! -e "$d/.claude/skills/ship" ]] && pass "renamed skill: $1" || fail "renamed skill: $1 ($out)"
+  else
+    [[ "${out%%:*}" == "$2" && -e "$d/.claude/skills/ship" ]] && pass "renamed skill: $1" || fail "renamed skill: $1 ($out)"
+  fi
+}
+rename_case "unedited is removed" Removed 'touch .DS_Store'
+rename_case "an edited file keeps it" Kept 'echo mine >> references/r.md'
+rename_case "an added file keeps it" Kept 'echo mine > notes.md'
+rename_case "an added symlink keeps it" Kept 'ln -s SKILL.md link.md'
+rename_case "a folder the kit has no record of is left alone" "" ': > ../../../.kit-baseline'
+rename_case "a symlinked folder is left alone" "" 'cd .. && mv ship ../real && ln -s ../real ship'
+PRE='file_hash() { :; }' rename_case "no hash is no proof" Kept 'echo mine > notes.md'
 UPGRADE4=$(sed "s/$(printf '\033')\[[0-9;]*m//g" "$TMP/.upgrade4.log")
 for needle in "retired-hook.sh" ".claude/hooks/secret-scan.sh" ".claude/hooks/ghost.sh"; do
   [[ "$UPGRADE4" == *"$needle"* ]] && pass "--upgrade reports $needle" || fail "--upgrade does not report $needle"

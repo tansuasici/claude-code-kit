@@ -59,6 +59,7 @@
 .claude/skills/mcp-audit
 .claude/skills/note
 .claude/skills/office-hours
+.claude/skills/open-pr
 .claude/skills/performance-audit
 .claude/skills/project-health-report
 .claude/skills/pulse
@@ -69,7 +70,6 @@
 .claude/skills/review-pipeline
 .claude/skills/scorecard
 .claude/skills/shape-spec
-.claude/skills/ship
 .claude/skills/skill-extractor
 .claude/skills/skill-generator
 .claude/skills/testing-audit
