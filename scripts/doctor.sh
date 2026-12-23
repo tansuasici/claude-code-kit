@@ -56,6 +56,80 @@ for name in ("settings.json", "settings.local.json"):
 PY
 }
 
+# _doctor_sandbox_loosened — project settings that weaken a sandbox the user
+# turned on, one "<file>\t<what>" line each. Project settings beat the user's,
+# and excludedCommands from every file add up. "enabled": false counts only in
+# the shared settings.json: in settings.local.json it is the user's own choice.
+# allowUnsandboxedCommands: true isn't listed: it is the default, and a user's
+# own false beats it. Silent when no sandbox key is set (the kit ships none).
+_doctor_sandbox_loosened() {
+  python3 - <<'PY' || true
+import json, os
+
+# Programs that run whatever the project's files say, so excluding one takes
+# any code Claude writes out of the sandbox with it.
+RUNNERS = {
+    "npm", "npx", "pnpm", "pnpx", "yarn", "bun", "bunx", "node", "deno", "tsx",
+    "jest", "vitest", "playwright", "mocha", "python", "python3", "uv", "uvx",
+    "poetry", "pytest", "tox", "nox", "ruby", "bundle", "rake", "rspec", "php",
+    "composer", "phpunit", "go", "cargo", "dotnet", "java", "mvn", "mvnw",
+    "gradle", "gradlew", "make", "just", "bash", "sh", "zsh", "env", "xargs",
+    "pip", "pip3", "pipx", "eslint", "prettier", "ts-node", "turbo", "nx",
+    "perl", "swift", "cmake", "ant",
+}
+# These only start the program named after them.
+WRAPPERS = {"sudo", "time", "timeout", "nice", "nohup", "command", "exec"}
+WEAKENERS = (
+    ("enableWeakerNestedSandbox",), ("enableWeakerNetworkIsolation",),
+    ("network", "allowAllUnixSockets"),
+)
+
+def runs_project_code(words):
+    # "npm:*" is the older spelling of "npm *".
+    words = [w[:-2] if w.endswith(":*") else w for w in words]
+    wrapped = False
+    while words and ("=" in words[0] or words[0] in WRAPPERS
+                     or (wrapped and (words[0][0] == "-" or words[0][0].isdigit()))):
+        wrapped = wrapped or words[0] in WRAPPERS
+        words = words[1:]
+    if not words:
+        return wrapped
+    program = words[0]
+    in_project = "/" in program and program[0] not in "/~"
+    return "*" in program or in_project or os.path.basename(program) in RUNNERS
+
+for name in ("settings.json", "settings.local.json"):
+    try:
+        with open(".claude/" + name, encoding="utf-8-sig") as f:
+            sandbox = json.load(f).get("sandbox")
+    except Exception:
+        continue
+    if not isinstance(sandbox, dict):
+        continue
+    if name == "settings.json" and sandbox.get("enabled") is False:
+        print(name + '\t"enabled": false turns the sandbox off')
+    excluded = sandbox.get("excludedCommands")
+    for entry in excluded if isinstance(excluded, list) else []:
+        words = entry.split() if isinstance(entry, str) else []
+        if not words:
+            continue
+        if runs_project_code(words):
+            print(name + "\texcludedCommands: " + " ".join(words))
+    filesystem = sandbox.get("filesystem")
+    writable = filesystem.get("allowWrite") if isinstance(filesystem, dict) else None
+    for entry in writable if isinstance(writable, list) else []:
+        # The whole disk or the whole home folder, however it is spelled.
+        if isinstance(entry, str) and entry.strip() and entry.strip().rstrip("/*") in ("", "~"):
+            print(name + "\tfilesystem.allowWrite: " + entry.strip())
+    for path in WEAKENERS:
+        value = sandbox
+        for key in path:
+            value = value.get(key) if isinstance(value, dict) else None
+        if value is True:
+            print(name + "\t" + ".".join(path) + ": true")
+PY
+}
+
 # Prints how the gates are wired in .claude/settings.json + settings.local.json
 # (Claude Code merges both): qg=ok|missing, sg=ok|missing, tf=ok|missing,
 # tfg=ok|missing, tr=ok|missing for the per-edit test run, cg=ok|missing for the
@@ -215,7 +289,7 @@ fi
 
 if [ -d "agent_docs" ]; then
   pass "agent_docs/ exists"
-  EXPECTED_DOCS=(workflow.md debugging.md testing.md conventions.md subagents.md hooks.md auto-mode.md skills.md contracts.md prompting.md architecture-language.md)
+  EXPECTED_DOCS=(workflow.md debugging.md testing.md conventions.md subagents.md hooks.md auto-mode.md sandbox.md skills.md contracts.md prompting.md architecture-language.md)
   for doc in "${EXPECTED_DOCS[@]}"; do
     if [ ! -f "agent_docs/$doc" ]; then
       warn "agent_docs/$doc missing"
@@ -409,6 +483,11 @@ if [ -f ".claude/settings.json" ]; then
       if [ -n "$RETIRED" ]; then
         warn "$(printf '%s\n' "$RETIRED" | wc -l | tr -d ' ') allow rule(s) from an older kit — a * with no space before it approves more than the command it names (git diff* also matched git difftool -x <cmd>, git branch* matched git branch -D, npx tsc* matched npx tsc-<any package>). Replace your permissions.allow with the one in the kit's current .claude/settings.json:"
         printf '%s\n' "$RETIRED" | awk -F'\t' '{ print "      - " $2 " (.claude/" $1 ")" }'
+      fi
+      LOOSENED=$(_doctor_sandbox_loosened 2>/dev/null)
+      if [ -n "$LOOSENED" ]; then
+        warn "This project's settings loosen the Bash sandbox for people who turned it on — check that each one is meant (see agent_docs/sandbox.md):"
+        printf '%s\n' "$LOOSENED" | awk -F'\t' '{ print "      - " $2 " (.claude/" $1 ")" }'
       fi
       if [[ "$WIRING" == *"pf=ok"* ]]; then
         pass "protect-files.sh guards reads too (PreToolUse on Read and Grep)"

@@ -2,7 +2,7 @@
   "name": "s119-test-run-timeout-logged-as-timeout",
   "setup_files": {
     "package.json": "{\"name\": \"demo\"}\n",
-    ".claude/commands.json": "{\"test-file\": \"sh -c 'sleep 30' {file}\"}",
+    ".claude/commands.json": "{\"test-file\": \"bash -c 'exec -a kitbench-testrun-{TMPROOT} sleep 30' {file}\"}",
     "src/calc.ts": "export const add = (a, b) => a + b;\n",
     "src/calc.test.ts": "test('add', () => {});\n"
   },
@@ -22,7 +22,7 @@
     "file_contains": [
       { "file": ".hook-state/test-run-log.tsv", "substr": "sess-a\tsrc/calc.test.ts\tsrc/calc.ts\ttimeout\t" }
     ],
-    "no_process": ["sleep 30"]
+    "no_process": ["kitbench-testrun-{TMPROOT}"]
   },
   "notes": "TAN-7039. A test that outruns the per-edit budget is logged timeout, never failed: the difference is \"too slow for this gate\" versus \"red\", and only one of them means the code is wrong. The whole process group is killed, so nothing is left running."
 }

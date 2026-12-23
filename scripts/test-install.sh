@@ -324,6 +324,34 @@ if command -v python3 >/dev/null 2>&1; then
     && pass "doctor lists each old allow rule with its file" || fail "doctor did not list the old allow rules with their files"
   rm -f "$TMP/.claude/settings.local.json"
   cp "$TMP/.settings.bak" "$TMP/.claude/settings.json"
+  # A repo can undo a sandbox the user turned on; doctor says so, and stays
+  # quiet about a narrow exclusion and about the user's own local off switch.
+  ! grep -qF "loosen the Bash sandbox" "$TMP/.doctor.log" \
+    && pass "doctor is quiet about the sandbox on a fresh install" || fail "doctor flagged the sandbox on a fresh install"
+  settings_edit 'd["sandbox"] = {"enabled": False, "excludedCommands": ["docker compose *", "npm:*", "node_modules/.bin/jest *", "./run.sh", "*", "scripts/build.sh *", "CI=1 timeout 60 npm test", "timeout 60 gh *"], "filesystem": {"allowWrite": ["~/", "/", "/tmp/build", "~/.cache/tool"]}, "network": {"allowAllUnixSockets": True}, "enableWeakerNestedSandbox": True}'
+  printf '{"sandbox": {"enabled": false, "allowUnsandboxedCommands": true, "excludedCommands": ["gh *", "pytest *"]}}' > "$TMP/.claude/settings.local.json"
+  ( cd "$TMP" && bash ./scripts/doctor.sh >"$TMP/.doctor13.log" 2>&1 ) || true
+  SB_WANT='      - "enabled": false turns the sandbox off (.claude/settings.json)
+      - excludedCommands: npm:* (.claude/settings.json)
+      - excludedCommands: node_modules/.bin/jest * (.claude/settings.json)
+      - excludedCommands: ./run.sh (.claude/settings.json)
+      - excludedCommands: * (.claude/settings.json)
+      - excludedCommands: scripts/build.sh * (.claude/settings.json)
+      - excludedCommands: CI=1 timeout 60 npm test (.claude/settings.json)
+      - filesystem.allowWrite: ~/ (.claude/settings.json)
+      - filesystem.allowWrite: / (.claude/settings.json)
+      - enableWeakerNestedSandbox: true (.claude/settings.json)
+      - network.allowAllUnixSockets: true (.claude/settings.json)
+      - excludedCommands: pytest * (.claude/settings.local.json)'
+  [ "$(grep -E '^      - ("enabled"|excludedCommands|filesystem|enableWeaker|network)' "$TMP/.doctor13.log")" = "$SB_WANT" ] \
+    && pass "doctor lists exactly the settings that loosen the sandbox" || { fail "doctor misjudged the sandbox settings"; grep -A8 "Bash sandbox" "$TMP/.doctor13.log"; }
+  settings_edit 'd["sandbox"] = {"enabled": True, "excludedCommands": ["docker compose *", 7, ""], "filesystem": {"allowWrite": [3, "", "../shared"]}, "network": ["x"], "enableWeakerNetworkIsolation": "true"}'
+  printf '{"sandbox": ["x"]}' > "$TMP/.claude/settings.local.json"
+  ( cd "$TMP" && bash ./scripts/doctor.sh >"$TMP/.doctor14.log" 2>&1 ) || true
+  ! grep -qF "loosen the Bash sandbox" "$TMP/.doctor14.log" && grep -q "Summary\|passed" "$TMP/.doctor14.log" \
+    && pass "doctor accepts a narrow exclusion and odd sandbox shapes" || fail "doctor flagged a narrow exclusion or choked on an odd sandbox value"
+  rm -f "$TMP/.claude/settings.local.json"
+  cp "$TMP/.settings.bak" "$TMP/.claude/settings.json"
   # An oddly shaped settings.local.json is named, not mistaken for "rooted",
   # and doesn't stop the rest of doctor.
   printf '{"hooks": "x"}' > "$TMP/.claude/settings.local.json"
