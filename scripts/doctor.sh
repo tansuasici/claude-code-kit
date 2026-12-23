@@ -616,7 +616,7 @@ if [ -d ".claude/skills" ]; then
   # skill (or command, below) with one of these names.
   for name in ship ship-local; do
     if [ -f ".claude/skills/$name/SKILL.md" ]; then
-      warn ".claude/skills/$name/ — Claude Code's built-in /ship can keep this skill from loading; rename it (the kit's own is now open-pr)"
+      warn ".claude/skills/$name/ — Claude Code's built-in /ship can keep this skill from loading. If it's the kit's old copy (now open-pr), delete it; if it's yours, rename it"
     fi
   done
 else

@@ -323,7 +323,7 @@ User-invocable audit and guide skills — run with `/skill-name`:
 | `/dependency-audit` | Checks dependencies for vulnerabilities, licenses, and bloat |
 | `/documentation-audit` | Audits inline docs, API docs, and README quality |
 | `/project-health-report` | Comprehensive multi-dimensional project health report |
-| `/open-pr` | Full deployment pipeline — tests, coverage, CHANGELOG, bisectable commits, PR |
+| `/open-pr` | Pre-PR pipeline — tests, coverage, CHANGELOG, bisectable commits, PR |
 | `/retro` | Weekly retrospective with session analytics and LOC metrics |
 | `/office-hours` | Pre-coding product validation — clarify what and why before coding |
 | `/debug` | Systematic root-cause debugging with evidence-before-fix enforcement |
