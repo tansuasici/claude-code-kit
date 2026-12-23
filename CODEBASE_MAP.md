@@ -203,6 +203,7 @@ Developers using Claude Code and similar agents often get inconsistent results �
 | `agent_docs/workflow.md` | Task lifecycle, research/implementation split, session strategy |
 | `agent_docs/contracts.md` | Task contract system for deterministic completion |
 | `agent_docs/prompting.md` | Sycophancy awareness and neutral prompting |
+| `agent_docs/sandbox.md` | Sandbox setup for the person using the kit, and which cloud sessions skip the hooks |
 | `agent_docs/architecture-language.md` | Shared vocabulary for `/deepening-review` and `/interface-design` |
 | `tasks/lessons/_index.md` | Top Rules + index of lesson files — reviewed every session |
 | `tasks/lessons/<YYYY-MM-DD>-<slug>.md` | Individual lessons with YAML frontmatter — loaded on-demand |

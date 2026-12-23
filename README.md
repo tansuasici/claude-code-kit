@@ -257,6 +257,8 @@ Hooks are shell scripts that run automatically — unlike CLAUDE.md rules (advis
 
 See `agent_docs/hooks.md` for how to enable the opt-in hooks and write your own.
 
+**Where they don't run:** a cloud thread in a Project, and a cloud session with several repositories, load `CLAUDE.md` but not the hooks or permission rules. And hooks check a command before it runs, not what it does after; for that, turn on Claude Code's sandbox. Both are covered in [`agent_docs/sandbox.md`](agent_docs/sandbox.md).
+
 ### KitBench — hooks are tested
 
 The hooks above aren't documentation, they're a contract. The kit ships [`bench/`](bench/README.md): a reproducible eval harness with 196 scenarios covering every blocking hook plus regression tests for past bugs (composer.lock slip-through, `EXIT_CODE=$?` after `|| true`, `.github/workflows/ci.yml` basename-with-slash miss, word-boundary regex rejecting "authentication", stale quality-gate verdict blocking a fresh session). Run it any time with `./scripts/run-bench.sh`; CI runs it on every PR.
@@ -454,6 +456,7 @@ claude-code-kit/
     conventions.md                 #   Naming, structure, git hygiene
     subagents.md                   #   When & how to use subagents
     hooks.md                       #   Hooks guide & how to write your own
+    sandbox.md                     #   Sandbox setup, and where the hooks don't run
     skills.md                      #   Skill extraction guide
     contracts.md                   #   Task contract system
     prompting.md                   #   Bias awareness & neutral prompting
