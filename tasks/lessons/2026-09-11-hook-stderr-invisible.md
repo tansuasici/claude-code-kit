@@ -1,7 +1,7 @@
 ---
 title: A hook's stderr at exit 0 never reaches Claude — use additionalContext
 created: 2026-09-11
-updated: 2026-09-11
+updated: 2026-12-23
 tags: [hooks, quality-gate]
 problem_type: knowledge
 source: review
@@ -40,6 +40,12 @@ rely on exit-0 stderr for anything Claude has to act on.
 For any message Claude must act on, the hook's stdout carries an
 `additionalContext` JSON object at exit 0 (or the message goes to stderr with
 exit 2). A bench scenario for such a message asserts on stdout, not stderr.
+
+Update 2026-12-23: 15 hooks still broke this rule, because it was written down but
+not checked. Three blocks printed their reason to stdout at exit 2, and
+`session-start.sh` used a top-level `additionalContext`, which Claude Code 2.1.355
+ignores. `emit_context` in `lib/json-parse.sh` now prints the right form, and
+`scripts/run-bench.sh` checks the channel in every scenario.
 
 ## References
 

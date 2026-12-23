@@ -9,7 +9,7 @@
   },
   "expect": {
     "exit_code": 2,
-    "stdout_contains": [
+    "stderr_contains": [
       "BLOCKED"
     ]
   },

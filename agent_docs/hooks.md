@@ -46,8 +46,8 @@ SessionStart fires with a `source`: `startup` / `resume` / `clear` for a fresh s
 | **quality-gate** | `.claude/hooks/quality-gate.sh` | `Edit\|Write\|NotebookEdit` | Runs a fast typecheck/lint (or `bash -n`; for C#/.NET, `dotnet build` of the nearest project — 120s limit unless `CCK_QUALITY_GATE_TIMEOUT` is set) after Edit/Write and records the result per file in `.hook-state/quality-gate-state.json`, with `.hook-state/last_quality_gate.json` as the summary. Statuses: `passed`, `failed`, `timeout`, `error` (command not found or not executable, invalid `commands.json`), and `skipped` with a reason (no check for the file type, tool not installed) — a skipped code file is reported as NOT verified, never as passed. Docs, config and markup files aren't gated. Does NOT block — `stop-gate.sh` does the blocking based on the persisted result. Failures and unverified files reach Claude as PostToolUse `additionalContext`; stderr from a hook that exits 0 only reaches the debug log. If `.claude/commands.json` declares `typecheck`/`lint`, runs the declared command instead of guessing (single source of truth). A key set to `""` turns that check off (the edit is recorded as `skipped`, NOT verified); `timeout` sets the per-check limit; an unknown key or a non-string command is a config `error`. The check runs in the file's package root (nearest `package.json` / `pyproject.toml` / `go.mod` / `Cargo.toml` / `*.csproj` / `*.sln` …, stopping at the git worktree); the result is stored in the project's `.hook-state/` — or, for a file in another git worktree of the same repo, in that worktree's (`lib/roots.sh`). A check that runs past `CCK_QUALITY_GATE_TIMEOUT` (30s) is killed with its whole process group and recorded as `timeout`; what a finished check leaves running is left alone (build servers stay warm), and its output goes to a file, so a leftover can't hold the hook. `commands.json` applies only to files under the project root — a file outside it is auto-detected. Each result carries the payload's `session_id`. Without a usable python3 results go to a plain per-file log, and a `.py` edit with neither ruff nor a working python3 is `skipped`. If a result can't be recorded (unreadable or unwritable state, a full disk), the hook exits 2 — its stderr reaches Claude — and the file blocks stop until a result for it is recorded. |
 | **test-first** | `.claude/hooks/test-first.sh` | `Edit\|Write\|NotebookEdit` | Records a source file edited with no test file behind it in `.hook-state/test-first-pending.tsv` and says so once per file through `additionalContext`. Never blocks. Candidate test paths come from language convention only (`lib/test-paths.sh`) — it never reads file content: sibling `*.test.*` / `*.spec.*` / `*_test.go` / `test_*.py` / `*Tests.cs` … and `__tests__` / `tests` / `spec` directories up to four levels up. Deliberately narrow: test files themselves, type declarations, config, stories, barrel `index.*`, generated and minified output, `migrations/`, `node_modules`-style vendor paths, and every type the quality gate treats as non-code are not asked about — nor are Rust (`#[cfg(test)]` lives inline) and shell (no convention to ask against). A record is dropped as soon as a test for it exists on disk, however it got there (Edit, Bash, codegen), so the list is a reminder of what to re-check, never the verdict. Lines carry the payload's `session_id`; records older than 7 days are pruned at session start. |
 | **test-run** | `.claude/hooks/test-run.sh` | `Edit\|Write\|NotebookEdit` | Runs the ONE test covering the edited file and says what it did. Off unless the project declares `test-file` in `.claude/commands.json` with a `{file}` placeholder — nothing is guessed, because a guessed command is either the whole suite or the wrong test. The related test comes from the same convention `test-first.sh` uses (`lib/test-paths.sh`); an edit to a test file runs that test itself, so its first run can be red. Appends one line per run to `.hook-state/test-run-log.tsv` and never blocks: a failure, a timeout or a command error is reported through `additionalContext`, and the verdict at Stop belongs to `test-first-gate.sh`. A test whose FIRST run this session was green is called out too — a test you never saw fail is a test you have no reason to trust. Timeout `CCK_TEST_RUN_TIMEOUT`, else `commands.json → timeout`, else 60s; the process group is killed and the run logged as `timeout`. |
-| **bash-budget** | `.claude/hooks/bash-budget.sh` | `Bash` | Estimates cumulative Bash output token cost per session (chars / 4). One-shot stderr warning when `$BASH_BUDGET_THRESHOLD` (default 50000) is first crossed. Does NOT block — observability only. Writes `.hook-state/bash-budget.json`. |
-| **read-budget** | `.claude/hooks/read-budget.sh` | `Read` | Estimates cumulative file-read token cost per session (chars / 4). One-shot stderr warning when `$READ_BUDGET_THRESHOLD` (default 100000) is first crossed — nudges tiered/on-demand loading. Does NOT block. Writes `.hook-state/read-budget.json`. |
+| **bash-budget** | `.claude/hooks/bash-budget.sh` | `Bash` | Estimates cumulative Bash output token cost per session (chars / 4). One-shot warning to Claude when `$BASH_BUDGET_THRESHOLD` (default 50000) is first crossed. Does NOT block — observability only. Writes `.hook-state/bash-budget.json`. |
+| **read-budget** | `.claude/hooks/read-budget.sh` | `Read` | Estimates cumulative file-read token cost per session (chars / 4). One-shot warning to Claude when `$READ_BUDGET_THRESHOLD` (default 100000) is first crossed — nudges tiered/on-demand loading. Does NOT block. Writes `.hook-state/read-budget.json`. |
 
 ### PostToolUseFailure (runs AFTER a tool call fails)
 
@@ -173,8 +173,8 @@ Hooks are configured in `.claude/settings.json`:
 - **matcher**: which tools trigger the hook (regex pattern). Not used for SessionStart/UserPromptSubmit/SessionEnd/Stop.
 - **exit 0**: allow the action
 - **exit 2**: block the action (PreToolUse only) or block completion (Stop only)
-- **stdout**: for SessionStart and UserPromptSubmit, valid JSON of the form `{"additionalContext": "..."}` injects context into the model.
-- **stderr**: shown to Claude as feedback regardless of exit code.
+- **stderr**: Claude sees it only at exit 2. At exit 0 it goes to the debug log.
+- **stdout**: at exit 0, `{"hookSpecificOutput": {"hookEventName": "<event>", "additionalContext": "..."}}` adds the text to Claude's context. A top-level `{"additionalContext": "..."}` is ignored, and so is plain text on tool events. At exit 2 Claude doesn't see stdout.
 - **command path**: root it at `"${CLAUDE_PROJECT_DIR}"/`. Hooks run in the session's current directory, so a relative `.claude/hooks/x.sh` is not found once Claude `cd`s into a subfolder; that exits 127, which Claude Code treats as a non-blocking error, and the guard stops working without a word. `install.sh --upgrade` and `scripts/doctor.sh` list any hook command still relative (upgrades never edit `settings.json`, so fix those by hand).
 
 The hook receives tool input as JSON via stdin.
@@ -266,7 +266,7 @@ The hook is strictly advisory: it always exits 0 and never blocks or mutates too
 
 ### Make secret-scan block instead of warn
 
-Edit `secret-scan.sh` and change the final `exit 0` to `exit 2`.
+In `secret-scan.sh`, replace the `emit_context PostToolUse "…"` call with `echo "…" >&2` and the `exit 0` after it with `exit 2`. Claude then gets the warning as an error to fix. The file is already written at that point, so this doesn't undo the edit.
 
 ### Loosen protect-changes for a specific project
 
@@ -308,23 +308,29 @@ FILE_PATH=$(parse_json_field "file_path")
 exit 0  # allow (or exit 2 to block in PreToolUse / Stop)
 ```
 
-### Output JSON (SessionStart, UserPromptSubmit)
+In a hook under `.claude/hooks/project/`, use `$(dirname "$0")/../lib` instead of `$(dirname "$0")/lib`.
 
-For context-injecting hooks, write JSON to stdout:
+### Telling Claude something without blocking
+
+Call `emit_context` from `lib/json-parse.sh` with the event the hook runs on:
 
 ```bash
-printf '%s' "$context" | python3 -c \
-  'import json,sys; print(json.dumps({"additionalContext": sys.stdin.read()}))'
+INPUT=$(cat)
+HOOK_LIB="$(cd "$(dirname "$0")/lib" 2>/dev/null && pwd)"
+source "$HOOK_LIB/json-parse.sh"
+
+emit_context PostToolUse "Two files still import the old module."
 ```
 
-The kit uses `python3` for safe JSON construction, falling back to `jq`, then to manual bash escaping. Match this pattern.
+It escapes the text and prints the JSON above, without python3 or jq. Print nothing else to stdout, call it at most once per run, and keep the text under 10,000 characters: past that, Claude Code shows Claude only a short preview. On `Stop`, added context keeps the turn going, so the kit doesn't use it there.
 
 ### Tips
 
 - Keep hooks fast — they run on every tool call. Quality-gate runs each check under a 30s limit through `lib/run-with-timeout.sh`, which kills the whole process group on timeout (and when the hook is signalled) — use it in any hook that spawns a tool. Probe python3 with `lib/python3.sh` (`python3_usable`), not `command -v`: a stub that exists but can't run must count as absent. It caches a working python3 in `$TMPDIR` (never a broken one), so call it once at the top of a hook.
 - Use `exit 0` for pass, `exit 2` for block
-- Output to stderr is shown to Claude as feedback regardless of exit code
-- Output to stdout in JSON form (for SessionStart/UserPromptSubmit) is parsed by Claude Code and injected as context
+- Blocking (`exit 2`): write the reason to stderr
+- Warning or adding context (`exit 0`): call `emit_context` once; Claude doesn't see stderr at exit 0
+- `./scripts/run-bench.sh` fails any scenario whose hook sends its message where Claude can't see it
 - For Stop hooks: avoid infinite loops. If you block, make sure the condition can become false (e.g., read a state file, don't re-evaluate the same condition forever).
 - Test hooks manually: `echo '{"tool_name":"Edit","tool_input":{"file_path":".env"}}' | .claude/hooks/your-hook.sh`
 - For hooks that read state, fall back gracefully when the state file doesn't exist (e.g., a fresh checkout).

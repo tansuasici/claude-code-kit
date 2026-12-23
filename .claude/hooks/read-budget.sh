@@ -3,8 +3,8 @@
 # read-budget.sh — PostToolUse hook (matcher: Read)
 #
 # Tracks cumulative file-read token cost per session — the other half of context
-# burn that bash-budget.sh measures for shell output. Emits a one-time stderr
-# warning when a threshold is crossed. Does NOT block.
+# burn that bash-budget.sh measures for shell output. Emits a one-time
+# warning to Claude when a threshold is crossed. Does NOT block.
 #
 # Rationale: large/whole-file reads are a major, unmeasured context-window cost.
 # This nudges the tiered / on-demand loading the kit already preaches (CLAUDE.md
@@ -93,14 +93,12 @@ PY
 fi
 
 if [ "$PY_RC" = "42" ]; then
-  cat >&2 <<EOF
-[read-budget] Cumulative file-read output has crossed ${THRESHOLD} tokens this session.
+  emit_context PostToolUse "[read-budget] Cumulative file-read output has crossed ${THRESHOLD} tokens this session.
 Context compaction risk is high. Prefer tiered / on-demand loading:
   - Read only the slice you need (offset/limit) instead of whole files.
   - Use Grep/Glob to locate before reading.
   - Lean on CODEBASE_MAP.md + agent_docs pointers rather than re-reading trees.
-See CLAUDE.md → Session Boot (Tiered). One-shot warning; further reads tracked silently.
-EOF
+See CLAUDE.md → Session Boot (Tiered). One-shot warning; further reads tracked silently."
 fi
 
 exit 0

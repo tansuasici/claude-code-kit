@@ -1,0 +1,22 @@
+{
+  "name": "s201-loop-detect-warns-claude",
+  "hook": ".claude/hooks/loop-detect.sh",
+  "setup_files": {
+    ".hook-state/loop-detect-session.log": "src/foo.ts\nsrc/foo.ts\nsrc/foo.ts\n"
+  },
+  "payload": {
+    "tool_name": "Edit",
+    "tool_input": {
+      "file_path": "src/foo.ts"
+    }
+  },
+  "expect": {
+    "exit_code": 0,
+    "stdout_contains": [
+      "additionalContext",
+      "WARNING",
+      "edit loop"
+    ]
+  },
+  "notes": "The 4th edit warns without blocking; the warning must reach Claude."
+}

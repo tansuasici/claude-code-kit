@@ -7,7 +7,7 @@
   },
   "expect": {
     "exit_code": 0,
-    "stderr_contains": ["heads-up", "build config"]
+    "stdout_contains": ["additionalContext", "heads-up", "build config"]
   },
   "notes": "CLA-48: in the standard profile (no CCK_PROTECT_BUILD_CONFIGS) a build-config edit advises but does NOT block — reduces out-of-box friction."
 }

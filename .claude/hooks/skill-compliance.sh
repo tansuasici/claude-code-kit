@@ -127,9 +127,11 @@ for skill_name in $(echo "$MATCHING_SKILLS" | tr ',' '\n' | tr -d ' '); do
 done
 
 # Output reminder as additionalContext (visible to Claude, not blocking)
-echo "SKILL_COMPLIANCE: Edited $BASENAME — relevant skills: $MATCHING_SKILLS"
+MSG="SKILL_COMPLIANCE: Edited $BASENAME — relevant skills: $MATCHING_SKILLS"
 if [ -n "$CHECKLIST" ]; then
-  printf '%b\n' "Checklist items to verify:$CHECKLIST"
+  MSG="$MSG
+$(printf '%b' "Checklist items to verify:$CHECKLIST")"
 fi
+emit_context PostToolUse "$MSG"
 
 exit 0

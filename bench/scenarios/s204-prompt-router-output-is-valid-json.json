@@ -1,0 +1,14 @@
+{
+  "name": "s204-prompt-router-output-is-valid-json",
+  "hook": ".claude/hooks/prompt-router.sh",
+  "payload": {
+    "prompt": "add a \"quoted\" authentication migration with a new dependency"
+  },
+  "expect": {
+    "exit_code": 0,
+    "stdout_contains": [
+      "additionalContext"
+    ]
+  },
+  "notes": "Several reminders at once stay one valid JSON object with line breaks escaped."
+}

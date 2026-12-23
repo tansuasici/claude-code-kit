@@ -145,17 +145,16 @@ else
 fi
 
 if [ -n "$FINDINGS" ]; then
-  echo "SECURITY WARNING: Invisible Unicode characters detected in $FILE_PATH"
-  printf '%b\n' "$FINDINGS"
-  echo ""
-  echo "This may indicate a Glassworm-style supply chain attack."
-  echo "Invisible characters can hide malicious payloads that execute via eval()."
-  echo ""
-  echo "Actions:"
-  echo "  1. Inspect the file with: xxd $FILE_PATH | less"
-  echo "  2. If intentional, add '// kit-allow-unicode' to the first 5 lines"
-  echo ""
-  # Exit 0 = warn only. Change to exit 2 to block edits with invisible Unicode.
+  emit_context PostToolUse "SECURITY WARNING: Invisible Unicode characters detected in $FILE_PATH
+$(printf '%b' "$FINDINGS")
+
+This may indicate a Glassworm-style supply chain attack.
+Invisible characters can hide malicious payloads that execute via eval().
+
+Actions:
+  1. Inspect the file with: xxd $FILE_PATH | less
+  2. If intentional, add '// kit-allow-unicode' to the first 5 lines"
+  # Exit 0 = warn only. To flag it as an error instead, print to stderr and exit 2.
   exit 0
 fi
 
