@@ -323,7 +323,7 @@ User-invocable audit and guide skills — run with `/skill-name`:
 | `/dependency-audit` | Checks dependencies for vulnerabilities, licenses, and bloat |
 | `/documentation-audit` | Audits inline docs, API docs, and README quality |
 | `/project-health-report` | Comprehensive multi-dimensional project health report |
-| `/ship` | Full deployment pipeline — tests, coverage, CHANGELOG, bisectable commits, PR |
+| `/open-pr` | Pre-PR pipeline — tests, coverage, CHANGELOG, bisectable commits, PR |
 | `/retro` | Weekly retrospective with session analytics and LOC metrics |
 | `/office-hours` | Pre-coding product validation — clarify what and why before coding |
 | `/debug` | Systematic root-cause debugging with evidence-before-fix enforcement |
@@ -333,7 +333,7 @@ User-invocable audit and guide skills — run with `/skill-name`:
 | `/skill-generator` | Generates project-specific coding skills from tech stack analysis |
 | `/shape-spec` | Creates timestamped feature spec folders for multi-session planning |
 | `/review-pipeline` | Runs multiple audits in parallel over a PR-scope diff, dedupes findings, and saves a confidence-gated report *(supports `mode:headless`)* |
-| `/feature-cycle` | End-to-end orchestrator — chains `shape-spec` → `planner` → implement → verify → `/review-pipeline` → `/ship` from a local spec, halting on any gate failure *(supports `mode:headless`)* |
+| `/feature-cycle` | End-to-end orchestrator — chains `shape-spec` → `planner` → implement → verify → `/review-pipeline` → `/open-pr` from a local spec, halting on any gate failure *(supports `mode:headless`)* |
 | `/lesson-refresh` | Periodic refresh of `tasks/lessons/` — keep / update / promote / encode / archive verdicts *(supports `mode:headless`)* |
 | `/pulse` | Time-windowed outcome report saved to `tasks/pulses/` — what shipped, broke, was learned, is open *(supports `mode:headless`)* |
 | `/note` | Appends a timestamped `finding`/`decision`/`summary` to the session journal — across-compaction memory, folded into handoff at session end |
@@ -515,7 +515,7 @@ claude-code-kit/
       pulse/                       # Time-windowed outcome report
       scorecard/                   # Session-telemetry scorecard
       note/                        # Session-journal note (across compaction)
-      ship/                        # Deployment pipeline
+      open-pr/                     # Pre-PR pipeline
       retro/                       # Sprint retrospective & analytics
       office-hours/                # Pre-coding product validation
       debug/                       # Root-cause debugging

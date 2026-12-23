@@ -167,7 +167,7 @@ allowed-tools: Read, Grep, Glob
 
 ### Anti-staleness: defer to `--help`
 
-Skills that wrap a CLI (`ship`, `references-sync`, `web-read`) should point the agent at the tool's own `--help` / `help` output rather than hardcoding an exhaustive flag list:
+Skills that wrap a CLI (`open-pr`, `references-sync`, `web-read`) should point the agent at the tool's own `--help` / `help` output rather than hardcoding an exhaustive flag list:
 
 ```markdown
 Run `<tool> --help` for the current flags — it stays in sync with the installed version.
@@ -352,7 +352,7 @@ Some skills should remain interactive-only — those whose value *is* the dialog
 |---|---|
 | `skill-extractor` | Hook reminder firing after a session with verified discoveries |
 | `retro` | Weekly cron (`/loop weekly`) producing a strictly-from-artifacts report |
-| `ship` | CI pipeline after pre-validation outside the skill |
+| `open-pr` | CI pipeline after pre-validation outside the skill |
 | `review-pipeline` | Scheduled PR sweeps, CI pre-merge gates, skill-to-skill orchestration |
 
 ---

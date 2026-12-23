@@ -267,7 +267,7 @@ check_instruction_size CLAUDE.md 24 "CLAUDE.md"
 check_instruction_size AGENTS.md 32 "AGENTS.md"
 
 # Project command manifest — optional single source of truth for the quality gate,
-# /ship and the qa-reviewer. A broken or mistyped file is a config error: the gate
+# /open-pr and the qa-reviewer. A broken or mistyped file is a config error: the gate
 # blocks on it rather than silently switching to a guessed check, so doctor fails
 # too. Same validator the gate uses (.claude/hooks/lib/project-commands.sh).
 if [ -f ".claude/commands.json" ] && command -v python3 >/dev/null 2>&1; then
@@ -612,9 +612,21 @@ if [ -d ".claude/skills" ]; then
       warn "Some skills have issues — run ./scripts/validate-skills.sh for details"
     fi
   fi
+  # Where Claude Code's built-in /ship is available, it doesn't load a project
+  # skill (or command, below) with one of these names.
+  for name in ship ship-local; do
+    if [ -f ".claude/skills/$name/SKILL.md" ]; then
+      warn ".claude/skills/$name/ — Claude Code's built-in /ship can keep this skill from loading. If it's the kit's old copy (now open-pr), delete it; if it's yours, rename it"
+    fi
+  done
 else
   warn ".claude/skills/ missing"
 fi
+for name in ship ship-local; do
+  if [ -f ".claude/commands/$name.md" ]; then
+    warn ".claude/commands/$name.md — Claude Code's built-in /ship can keep this command from loading; rename it"
+  fi
+done
 
 echo ""
 

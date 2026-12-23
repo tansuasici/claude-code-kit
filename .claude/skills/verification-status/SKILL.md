@@ -1,6 +1,6 @@
 ---
 name: verification-status
-description: Render the per-task verification ledger (.hook-state/verification-ledger.json) — which gates ran and their outcomes — and record the manual checks CLAUDE.md mandates but a hook can't capture: the smoke-test result and silent-failure counts. Use before /ship or marking a task done, or when asked "did verification pass / what was verified". Do NOT use to run the gates (quality-gate.sh does that) or for install health (scripts/doctor.sh).
+description: Render the per-task verification ledger (.hook-state/verification-ledger.json) — which gates ran and their outcomes — and record the manual checks CLAUDE.md mandates but a hook can't capture: the smoke-test result and silent-failure counts. Use before /open-pr or marking a task done, or when asked "did verification pass / what was verified". Do NOT use to run the gates (quality-gate.sh does that) or for install health (scripts/doctor.sh).
 user-invocable: true
 ---
 
@@ -12,7 +12,7 @@ A task isn't verified until the *evidence* is complete. The automatic gates (typ
 
 ## When to Use
 
-- Before `/ship` or marking a task complete — assemble and show the verification evidence.
+- Before `/open-pr` or marking a task complete — assemble and show the verification evidence.
 - When the user asks "did verification pass / what was verified / show verification status".
 - Right after you run a manual smoke test — to record the result.
 
@@ -78,4 +78,4 @@ A short verification report:
 
 - `quality-gate.sh` writes the auto-gate entries; this skill reads them and records the manual half. The ledger is per-session (reset at session start) — it is evidence for the *current* task.
 - `stop-gate.sh` emits a non-blocking reminder if auto-gates passed but no smoke result is recorded.
-- `/ship` cites this ledger as the verification evidence in its PR writeup.
+- `/open-pr` cites this ledger as the verification evidence in its PR writeup.

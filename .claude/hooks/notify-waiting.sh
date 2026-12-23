@@ -4,7 +4,7 @@
 #
 # Pushes an out-of-terminal signal the moment Claude is waiting for you — user
 # input or a permission prompt — so you don't have to babysit a long autonomous
-# run (/loop, auto-mode, /ship). This is the local shell-hook slice of the
+# run (/loop, auto-mode, /open-pr). This is the local shell-hook slice of the
 # "never go dark" idea: no hosted control-plane, no task board, just a ping.
 #
 # Two independent, layered signals — both are advisory and both fail open:

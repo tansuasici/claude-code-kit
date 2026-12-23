@@ -8,7 +8,7 @@ Receive Task → Understand → Research → Plan → Confirm → Implement → 
 
 Every task follows this flow. Never skip steps.
 
-**Canonical happy-path:** `/feature-cycle <spec>` runs this lifecycle end-to-end as one command — it chains `shape-spec` → `planner` → implement → quality gate → `/review-pipeline` → `/ship`, carrying context between phases through `.hook-state/agent-handoff.md` and halting on any gate failure. Use it when you have a shaped spec and want the orchestration in the command rather than in your head; drive the phases by hand when you need finer control.
+**Canonical happy-path:** `/feature-cycle <spec>` runs this lifecycle end-to-end as one command — it chains `shape-spec` → `planner` → implement → quality gate → `/review-pipeline` → `/open-pr`, carrying context between phases through `.hook-state/agent-handoff.md` and halting on any gate failure. Use it when you have a shaped spec and want the orchestration in the command rather than in your head; drive the phases by hand when you need finer control.
 
 ---
 
@@ -163,7 +163,7 @@ green — not when the Approach steps are crossed off. See
 `agent_docs/testing.md → Test-First`.
 
 **Structural Intent** is the same idea for the system's shape. Writing "none"
-turns "this must not change" into something a review can check: at `/ship` and
+turns "this must not change" into something a review can check: at `/open-pr` and
 in the code-reviewer, a structural change the plan didn't declare is a finding.
 It doesn't replace Protected Changes approval; it says up front which of those
 changes the task expects.
