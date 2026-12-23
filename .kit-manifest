@@ -87,6 +87,7 @@ agent_docs/conventions.md
 agent_docs/debugging.md
 agent_docs/hooks.md
 agent_docs/prompting.md
+agent_docs/sandbox.md
 agent_docs/skills.md
 agent_docs/subagents.md
 agent_docs/testing.md

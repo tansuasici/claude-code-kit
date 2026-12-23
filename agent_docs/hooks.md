@@ -4,6 +4,8 @@ Hooks are shell scripts that run automatically at specific points in Claude Code
 
 Philosophy: **Use prompts for guidance. Use hooks for behavior that should run every time.** When a rule contains "always", "never", "block", "record", "run", or "verify", it belongs in a hook.
 
+**Always, with two exceptions:** cloud threads in a Project and cloud sessions with several repositories don't load `.claude/settings.json`, so no hook runs there. Hooks also run outside Claude Code's sandbox. See `agent_docs/sandbox.md`.
+
 ---
 
 ## Included Hooks

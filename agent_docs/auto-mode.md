@@ -118,6 +118,7 @@ When you write a `loop.md` done-condition, phrase it so it can only be satisfied
 ## See also
 
 - `agent_docs/hooks.md` — the `PreToolUse` blocking hooks that form the programmable safety net, and the hook profiles.
+- `agent_docs/sandbox.md` — the OS-level limit under these checks, and the cloud sessions where the floor isn't loaded.
 - `.claude/settings.json` — the `permissions.deny` floor and the narrow `allow` list.
 - README → **Auto Mode** — the short version of this recipe.
 - Claude Code docs → **Scheduled tasks** — the full `/loop` and `loop.md` reference.
