@@ -835,24 +835,35 @@ upgrade_tree() {
 
 # remove_renamed_skill <old> <new> — drop the old copy of a skill the kit renamed.
 # Only when .kit-baseline shows the kit wrote every file in it and none was edited
-# or added; otherwise it stays, with a warning. A folder the record doesn't list
-# is the project's own and is left alone, as is a symlinked one.
+# or added; otherwise it stays, with a warning. A symlinked folder is left alone.
+# Nothing here may fail: that would stop the upgrade before it writes its record.
 remove_renamed_skill() {
-  local rel=".claude/skills/$1" new="$2" f path hash
-  if [ ! -d "$DEST/$rel" ] || [ -L "$DEST/$rel" ] || [ -z "$(baseline_lookup "$rel/SKILL.md")" ]; then
+  local rel=".claude/skills/$1" new="$2" f path hash files
+  if [ ! -f "$DEST/$rel/SKILL.md" ] || [ -L "$DEST/$rel" ]; then
+    return 0
+  fi
+  if [ -z "$(baseline_lookup "$rel/SKILL.md")" ]; then
+    warn "Kept $rel/ — the kit renamed its $1 skill to $new, but has no record of installing this copy. If it's the kit's, delete it; if it's yours, rename it (Claude Code's built-in /$1 can keep it from loading)"
+    return 0
+  fi
+  if ! files=$(find "$DEST/$rel" ! -type d ! -name .DS_Store 2>/dev/null); then
+    warn "Kept $rel/ — the kit renamed this skill to $new, but part of the folder can't be read. Check it, then delete it"
     return 0
   fi
   while IFS= read -r f; do
     path="${f#"$DEST"/}"
     hash=""
-    [ -f "$f" ] && hash=$(file_hash "$f")
+    if [ -f "$f" ]; then hash=$(file_hash "$f" 2>/dev/null) || hash=""; fi
     # No hash (unreadable file, no hash tool) is no proof that the kit wrote it.
     if [ -z "$hash" ] || [ "$hash" != "$(baseline_lookup "$path")" ]; then
       warn "Kept $rel/ — the kit renamed this skill to $new, but $path is yours or has your edits. Move what you need to .claude/skills/$new/, then delete $rel/ (Claude Code's built-in /$1 can keep it from loading)"
       return 0
     fi
-  done < <(find "$DEST/$rel" ! -type d ! -name .DS_Store)
-  rm -rf "${DEST:?}/$rel"
+  done <<<"$files"
+  if ! rm -rf "${DEST:?}/$rel" 2>/dev/null; then
+    warn "Couldn't remove $rel/ — the kit renamed this skill to $new. Delete the folder yourself"
+    return 0
+  fi
   BASELINE_DROPPED="$rel/"
   ok "Removed $rel/ — the kit renamed this skill to $new (use /$new)"
 }

@@ -499,16 +499,20 @@ rename_case() { # <label> <expected output start, empty for none> <setup command
   if [[ "$2" == Removed* ]]; then
     [[ "$out" == Removed* && ! -e "$d/.claude/skills/ship" ]] && pass "renamed skill: $1" || fail "renamed skill: $1 ($out)"
   else
-    [[ "${out%%:*}" == "$2" && -e "$d/.claude/skills/ship" ]] && pass "renamed skill: $1" || fail "renamed skill: $1 ($out)"
+    [[ -z "$2" && -z "$out" || -n "$2" && "$out" == *"$2"* ]] && [[ -e "$d/.claude/skills/ship" ]] && pass "renamed skill: $1" || fail "renamed skill: $1 ($out)"
   fi
 }
 rename_case "unedited is removed" Removed 'touch .DS_Store'
 rename_case "an edited file keeps it" Kept 'echo mine >> references/r.md'
 rename_case "an added file keeps it" Kept 'echo mine > notes.md'
 rename_case "an added symlink keeps it" Kept 'ln -s SKILL.md link.md'
-rename_case "a folder the kit has no record of is left alone" "" ': > ../../../.kit-baseline'
+rename_case "a folder the kit has no record of is kept" Kept ': > ../../../.kit-baseline'
 rename_case "a symlinked folder is left alone" "" 'cd .. && mv ship ../real && ln -s ../real ship'
-PRE='file_hash() { :; }' rename_case "no hash is no proof" Kept 'echo mine > notes.md'
+# An added file that can't be hashed has no record either; "" = "" must not count as a match.
+PRE='eval "real_$(declare -f file_hash)"; file_hash() { case "$1" in *notes.md) return 1 ;; *) real_file_hash "$1" ;; esac; }' \
+  rename_case "a file that can't be hashed keeps it" Kept 'echo mine > notes.md'
+PRE='find() { command find "$@"; return 1; }' rename_case "a folder that can't be listed is kept" Kept ':'
+PRE='rm() { return 1; }' rename_case "a failed removal doesn't stop the upgrade" "Couldn't remove" ':'
 UPGRADE4=$(sed "s/$(printf '\033')\[[0-9;]*m//g" "$TMP/.upgrade4.log")
 for needle in "retired-hook.sh" ".claude/hooks/secret-scan.sh" ".claude/hooks/ghost.sh"; do
   [[ "$UPGRADE4" == *"$needle"* ]] && pass "--upgrade reports $needle" || fail "--upgrade does not report $needle"
